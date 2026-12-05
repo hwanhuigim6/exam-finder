@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+
+  <!-- 6.0으로 선언하고 요청·응답 문자 인코딩은 StartupListener에서 정한다.
+       Eclipse가 6.1과 <request-character-encoding>을 읽지 못해 프로젝트를 펼칠 때 오류 창을 띄우기 때문이다 (지난 과제에서 겪음).
+       6.1에서 새로 생긴 설정은 쓰지 않으므로 Tomcat 11에서 똑같이 동작한다. -->
+
+  <display-name>exam-finder</display-name>
+
+  <!-- 세션 ID를 쿠키로만 주고받는다 (주소에 ;jsessionid=…가 붙어 노출되지 않게) -->
+  <session-config>
+    <cookie-config>
+      <http-only>true</http-only>
+    </cookie-config>
+    <tracking-mode>COOKIE</tracking-mode>
+  </session-config>
+
+  <jsp-config>
+    <jsp-property-group>
+      <url-pattern>*.jsp</url-pattern>
+      <url-pattern>*.jspf</url-pattern>
+      <page-encoding>UTF-8</page-encoding>
+    </jsp-property-group>
+  </jsp-config>
+
+  <!-- 화면 주소의 오류는 Tomcat 기본 화면(서버 버전과 내부 오류가 보임) 대신 앱 화면으로 보여 준다.
+       /api/… 주소는 서블릿이 직접 JSON 오류를 쓴다 (JsonServlet). -->
+  <error-page>
+    <error-code>404</error-code>
+    <location>/WEB-INF/views/error.jsp</location>
+  </error-page>
+  <error-page>
+    <error-code>405</error-code>
+    <location>/WEB-INF/views/error.jsp</location>
+  </error-page>
+  <error-page>
+    <error-code>500</error-code>
+    <location>/WEB-INF/views/error.jsp</location>
+  </error-page>
+  <error-page>
+    <exception-type>java.lang.Throwable</exception-type>
+    <location>/WEB-INF/views/error.jsp</location>
+  </error-page>
+
+  <welcome-file-list>
+    <welcome-file>index.jsp</welcome-file>
+  </welcome-file-list>
+
+  <!-- 서블릿은 @WebServlet, 리스너는 @WebListener 어노테이션으로 등록한다 -->
+</web-app>

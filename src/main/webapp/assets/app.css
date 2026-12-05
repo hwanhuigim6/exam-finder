@@ -1,0 +1,234 @@
+/* 틈새시험 — 사이트 공통 스타일.
+   Bootstrap 5.3 위에 색·글꼴·모양만 덮어쓴다. 화면 구조는 각 JSP, 색은 아래 변수 한 곳에서 정한다. */
+
+:root {
+  --ef-blue: #2f4fb8;
+  --ef-blue-rgb: 47, 79, 184;
+  --ef-blue-dark: #233c8f;
+  --ef-blue-soft: #e9eefc;
+  --ef-blue-line: #c3cff3;
+  --ef-amber: #b86e00;
+  --ef-amber-soft: #fff1d6;
+  --ef-green: #1f7a4d;
+  --ef-green-soft: #e3f4ea;
+  --ef-ink: #1a2233;
+  --ef-muted: #5b6576;
+  --ef-faint: #8b93a1;
+  --ef-paper: #f4f6fa;
+  --ef-surface: #ffffff;
+  --ef-line: #e1e5ee;
+  --ef-radius: 16px;
+  --ef-radius-sm: 10px;
+  --ef-shadow: 0 1px 2px rgba(26, 34, 51, .04), 0 8px 24px rgba(26, 34, 51, .06);
+  --ef-header-h: 64px;
+
+  --bs-body-font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --bs-body-color: var(--ef-ink);
+  --bs-body-color-rgb: 26, 34, 51;
+  --bs-body-bg: var(--ef-paper);
+  --bs-secondary-color: var(--ef-muted);
+  --bs-border-color: var(--ef-line);
+  --bs-primary: var(--ef-blue);
+  --bs-primary-rgb: var(--ef-blue-rgb);
+  --bs-link-color: var(--ef-blue);
+  --bs-link-color-rgb: var(--ef-blue-rgb);
+  --bs-link-hover-color: var(--ef-blue-dark);
+  --bs-focus-ring-color: rgba(var(--ef-blue-rgb), .25);
+  --bs-border-radius: .625rem;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  letter-spacing: -0.01em;
+  word-break: keep-all;          /* 한글을 낱자 단위가 아니라 어절 단위로 줄바꿈 */
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { text-underline-offset: .2em; }
+
+.ef-skip {
+  position: absolute; left: 1rem; top: .75rem; z-index: 1100;
+  padding: .5rem .9rem; border-radius: 999px; background: var(--ef-ink); color: #fff;
+}
+
+/* Bootstrap 버튼과 입력칸의 색을 사이트 색으로 */
+.btn-primary {
+  --bs-btn-bg: var(--ef-blue);
+  --bs-btn-border-color: var(--ef-blue);
+  --bs-btn-hover-bg: var(--ef-blue-dark);
+  --bs-btn-hover-border-color: var(--ef-blue-dark);
+  --bs-btn-active-bg: var(--ef-blue-dark);
+  --bs-btn-active-border-color: var(--ef-blue-dark);
+  --bs-btn-disabled-bg: var(--ef-blue);
+  --bs-btn-disabled-border-color: var(--ef-blue);
+  font-weight: 600;
+  padding-top: .6rem;
+  padding-bottom: .6rem;
+}
+.form-control:focus { border-color: var(--ef-blue-line); }
+.form-label { font-weight: 600; font-size: .925rem; }
+
+/* ── 머리 ───────────────────────────────────────── */
+.ef-header {
+  position: sticky; top: 0; z-index: 1030;
+  background: rgba(255, 255, 255, .88);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--ef-line);
+}
+.ef-header-inner { display: flex; align-items: center; gap: 1rem; min-height: var(--ef-header-h); }
+
+.ef-brand {
+  display: inline-flex; align-items: center; gap: .55rem;
+  color: var(--ef-ink); text-decoration: none;
+  font-weight: 800; font-size: 1.15rem; letter-spacing: -0.03em;
+}
+.ef-brand:hover { color: var(--ef-ink); }
+
+.ef-nav { display: flex; gap: .25rem; margin-left: auto; }
+.ef-nav-link {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .45rem .8rem; border-radius: 999px;
+  color: var(--ef-muted); text-decoration: none; font-weight: 600; font-size: .95rem;
+}
+.ef-nav-link:hover { background: var(--ef-blue-soft); color: var(--ef-blue-dark); }
+.ef-nav-link.active { background: var(--ef-blue-soft); color: var(--ef-blue); }
+
+/* ── 본문 ───────────────────────────────────────── */
+.ef-main { flex: 1; padding-top: 2rem; padding-bottom: 3rem; }
+
+.ef-page-head { margin-bottom: 1.5rem; }
+.ef-page-head h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.035em; margin-bottom: .35rem; }
+.ef-page-head p { color: var(--ef-muted); margin: 0; max-width: 42rem; }
+
+.ef-card {
+  background: var(--ef-surface);
+  border: 1px solid var(--ef-line);
+  border-radius: var(--ef-radius);
+  box-shadow: var(--ef-shadow);
+  padding: 1.5rem;
+}
+.ef-card-title {
+  display: flex; align-items: center; gap: .5rem;
+  font-size: 1.1rem; font-weight: 700; margin-bottom: 1.1rem;
+}
+.ef-card-title .bi { color: var(--ef-blue); }
+
+.ef-hint { color: var(--ef-muted); font-size: .85rem; margin-bottom: 1rem; }
+
+.ef-section-head { display: flex; align-items: baseline; gap: .5rem; margin-bottom: .9rem; }
+.ef-section-head h2 { font-size: 1.1rem; font-weight: 700; margin: 0; }
+.ef-count { color: var(--ef-muted); font-size: .9rem; }
+
+/* 빈 상태와 오류 화면 */
+.ef-empty { text-align: center; padding: 2.5rem 1.5rem; }
+.ef-empty h1, .ef-empty h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: .4rem; }
+.ef-empty p { color: var(--ef-muted); margin-bottom: 1.25rem; }
+.ef-empty p:last-child { margin-bottom: 0; }
+.ef-empty-icon {
+  width: 56px; height: 56px; margin: 0 auto 1rem;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--ef-blue-soft); color: var(--ef-blue); font-size: 1.6rem;
+}
+
+/* ── 비는 기간 목록 ──────────────────────────────── */
+.ef-period-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+
+.ef-period {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  background: var(--ef-surface);
+  border: 1px solid var(--ef-line);
+  border-left: 4px solid var(--ef-blue);
+  border-radius: var(--ef-radius-sm);
+  padding: 1rem 1.15rem;
+  box-shadow: 0 1px 2px rgba(26, 34, 51, .04);
+}
+.ef-period-ongoing { border-left-color: var(--ef-green); }
+.ef-period-ended { border-left-color: var(--ef-line); opacity: .7; }
+.ef-period-new { animation: ef-flash 2.4s ease-out 1; }
+@keyframes ef-flash {
+  0% { background: var(--ef-blue-soft); }
+  100% { background: var(--ef-surface); }
+}
+
+.ef-period-name { font-weight: 700; font-size: 1.02rem; }
+.ef-period-range { color: var(--ef-muted); font-size: .92rem; margin-top: .15rem; }
+.ef-period-meta { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; flex-shrink: 0; }
+.ef-days { color: var(--ef-faint); font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+.ef-badge {
+  display: inline-block; padding: .2rem .6rem; border-radius: 999px;
+  font-size: .8rem; font-weight: 700; white-space: nowrap;
+}
+.ef-badge-upcoming { background: var(--ef-blue-soft); color: var(--ef-blue-dark); }
+.ef-badge-ongoing { background: var(--ef-green-soft); color: var(--ef-green); }
+.ef-badge-ended { background: #eef0f4; color: var(--ef-muted); }
+
+/* ── 자격증 찾기와 담은 자격증 ───────────────────── */
+.ef-search-btn { min-width: 5rem; }
+
+.ef-search-status {
+  display: flex; align-items: center; gap: .5rem;
+  min-height: 1.5rem; margin: 1rem 0 .75rem;
+  color: var(--ef-muted); font-size: .9rem;
+}
+.ef-search-status:has([data-search-message]:empty) { margin-bottom: 0; }
+
+.ef-search-empty { text-align: center; padding: 1.5rem 1rem .5rem; color: var(--ef-muted); }
+.ef-search-empty .bi { font-size: 1.6rem; color: var(--ef-faint); }
+.ef-search-empty p { margin: .4rem 0 0; font-size: .9rem; }
+.ef-search-empty .ef-search-empty-title { color: var(--ef-ink); font-weight: 700; font-size: 1rem; }
+
+.ef-cert-list { list-style: none; padding: 0; margin: 0; }
+.ef-cert-list:empty { display: none; }
+
+.ef-cert, .ef-goal {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+.ef-cert { padding: .8rem 0; border-top: 1px solid var(--ef-line); }
+.ef-cert:last-child { padding-bottom: 0; }
+
+.ef-cert-main { min-width: 0; }
+.ef-cert-name { font-weight: 700; }
+.ef-cert-meta { color: var(--ef-muted); font-size: .875rem; margin-top: .1rem; }
+
+.ef-cert-action { flex-shrink: 0; min-width: 4.5rem; font-weight: 600; }
+
+.ef-added-badge {
+  display: inline-flex; align-items: center; gap: .25rem; flex-shrink: 0;
+  padding: .25rem .65rem; border-radius: 999px;
+  background: var(--ef-green-soft); color: var(--ef-green);
+  font-size: .85rem; font-weight: 700;
+}
+
+.ef-goal-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+.ef-goal {
+  background: var(--ef-surface);
+  border: 1px solid var(--ef-line);
+  border-left: 4px solid var(--ef-blue);
+  border-radius: var(--ef-radius-sm);
+  padding: .85rem 1rem;
+  box-shadow: 0 1px 2px rgba(26, 34, 51, .04);
+}
+.ef-goal-new { animation: ef-flash 2.4s ease-out 1; }
+
+/* ── 바닥 ───────────────────────────────────────── */
+.ef-footer { border-top: 1px solid var(--ef-line); background: var(--ef-surface); padding: 1.5rem 0; }
+.ef-footer-inner { color: var(--ef-muted); font-size: .85rem; }
+.ef-footer-inner p { margin-bottom: .35rem; }
+.ef-footer-inner p:last-child { margin-bottom: 0; }
+.ef-footer-brand { font-weight: 700; color: var(--ef-ink); }
+
+/* ── 좁은 화면 (휴대폰) ──────────────────────────── */
+@media (max-width: 575.98px) {
+  .ef-main { padding-top: 1.25rem; }
+  .ef-page-head h1 { font-size: 1.45rem; }
+  .ef-card { padding: 1.15rem; }
+  .ef-period { flex-direction: column; align-items: flex-start; gap: .6rem; }
+  .ef-period-meta { flex-direction: row; align-items: center; }
+  .ef-nav-link { padding: .45rem .6rem; }
+}
