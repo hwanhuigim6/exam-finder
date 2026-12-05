@@ -6,6 +6,6 @@
       실제 접수와 정확한 시험일은 <a href="https://www.q-net.or.kr/" target="_blank" rel="noopener noreferrer">큐넷</a>에서 꼭 확인하세요.</p>
   </div>
 </footer>
-<script src="${ctx}/assets/app.js?v=20261206" defer></script>
+<script src="${ctx}/assets/app.js?v=20261206b" defer></script>
 </body>
 </html>

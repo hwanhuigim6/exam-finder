@@ -28,6 +28,7 @@
   <div class="alert alert-success py-2 small" role="status">
     <i class="bi bi-check-circle" aria-hidden="true"></i>
     담았습니다: <strong><c:out value="${addedCert.name()}"/></strong>
+    · <a href="${ctx}/certs/${addedCert.jmCd()}">시험 일정 보기</a>
   </div>
 </c:if>
 
@@ -105,7 +106,9 @@
             <c:forEach var="g" items="${goals}">
               <li class="ef-goal ${g.jmCd() == addedCert.jmCd() ? 'ef-goal-new' : ''}">
                 <div class="ef-cert-main">
-                  <div class="ef-cert-name"><c:out value="${g.name()}"/></div>
+                  <div class="ef-cert-name">
+                    <a class="ef-goal-link" href="${ctx}/certs/${g.jmCd()}"><c:out value="${g.name()}"/><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                  </div>
                   <div class="ef-cert-meta">${g.qualificationName()}<c:if test="${not empty g.field()}"> · <c:out value="${g.field()}"/></c:if></div>
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-secondary ef-cert-action" data-remove="${g.jmCd()}"
@@ -116,7 +119,7 @@
               </li>
             </c:forEach>
           </ul>
-          <p class="ef-hint mt-3 mb-0">다음으로 <a href="${ctx}/periods">비는 기간</a>을 넣어 두세요.</p>
+          <p class="ef-hint mt-3 mb-0">이름을 누르면 시험 일정을 볼 수 있습니다. 다음으로 <a href="${ctx}/periods">비는 기간</a>을 넣어 두세요.</p>
         </c:otherwise>
       </c:choose>
     </section>

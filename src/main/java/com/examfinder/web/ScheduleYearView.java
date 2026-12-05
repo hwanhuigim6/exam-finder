@@ -33,7 +33,7 @@ public record ScheduleYearView(int year, String state, String headline, String d
      * @param today 받은 시각에 연도를 붙일지 정할 때 쓴다
      */
     public static ScheduleYearView of(StoredSchedules.Year y, boolean keyConfigured, LocalDate today) {
-        List<StageView> stages = y.stages().stream().map(StageView::of).toList();
+        List<StageView> stages = y.stages().stream().map(s -> StageView.of(s, today)).toList();
         boolean needsRefresh = keyConfigured && y.needsRefresh();
         FetchState f = y.fetch();
         int year = y.year();
@@ -44,11 +44,13 @@ public record ScheduleYearView(int year, String state, String headline, String d
                     : new ScheduleYearView(year, "failed", "일정을 받지 못했습니다", null,
                             "이 서버에 공공데이터포털 인증키가 설정되지 않아 새 일정을 받을 수 없습니다.", false, false, stages);
         }
-        String notAnnounced = year + "년 일정이 아직 공고되지 않았습니다";
         if (!f.lastAttemptFailed()) {
             String fetchedAt = timeText(f.succeededAt(), today);
+            // "공고되지 않았다"고 쓰지 않는다: 큐넷 공고가 공공데이터포털보다 먼저일 수 있어, 아는 것은 "받은 자료에 없다"뿐이다.
+            // 하루 1번 확인(ScheduleWatcher)은 인증키가 있을 때만 돈다
+            String checked = (keyConfigured ? "하루에 한 번 확인합니다 · " : "") + "마지막 확인: " + fetchedAt;
             return stages.isEmpty()
-                    ? new ScheduleYearView(year, "not-announced", notAnnounced, "마지막 확인: " + fetchedAt, null, false,
+                    ? new ScheduleYearView(year, "not-announced", year + "년 일정이 아직 없습니다", checked, null, false,
                             needsRefresh, stages)
                     : new ScheduleYearView(year, "ok", null, fetchedAt + "에 받은 일정입니다", null, false, needsRefresh,
                             stages);
@@ -56,13 +58,14 @@ public record ScheduleYearView(int year, String state, String headline, String d
 
         String problem = Kind.fromStored(f.lastError()).userMessage();
         if (!f.everSucceeded()) {
-            return new ScheduleYearView(year, "failed", "일정을 받지 못했습니다", null, problem, keyConfigured,
-                    needsRefresh, stages);
+            // 시도한 시각을 보여 주어야 [다시 시도]를 누른 뒤 같은 문장이 나와도 다시 시도했다는 것을 알 수 있다
+            return new ScheduleYearView(year, "failed", "일정을 받지 못했습니다",
+                    "마지막 시도: " + timeText(f.lastAttemptAt(), today), problem, keyConfigured, needsRefresh, stages);
         }
         String fetchedAt = timeText(f.succeededAt(), today);
         return stages.isEmpty()
                 ? new ScheduleYearView(year, "stale", "새 일정을 확인하지 못했습니다",
-                        fetchedAt + "에 확인했을 때는 " + year + "년 일정이 공고되지 않았습니다.", problem, keyConfigured,
+                        fetchedAt + "에 확인했을 때는 " + year + "년 일정이 아직 없었습니다.", problem, keyConfigured,
                         needsRefresh, stages)
                 : new ScheduleYearView(year, "stale", "새 일정을 받지 못했습니다", fetchedAt + "에 받은 일정을 보여 줍니다.",
                         problem, keyConfigured, needsRefresh, stages);

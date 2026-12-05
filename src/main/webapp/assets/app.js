@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setUpPeriodForm(document.querySelector('[data-period-form]'));
   setUpCertSearch(document.querySelector('[data-cert-search]'));
   setUpGoalList(document.querySelector('[data-goal-list]'));
+  setUpCertSchedule(document.querySelector('[data-cert-schedule]'));
 });
 
 /** 비는 기간 추가: POST /api/periods → 201이면 ?added=새 ID 로 화면을 다시 읽는다. */
@@ -93,7 +94,7 @@ function setBusy(button, busy, busyLabel) {
 
 /**
  * 자격증 찾기: GET /api/certs?q= 의 결과를 template으로 그린다.
- * 담기: POST /api/goals → 201이면 ?q=검색어&added=종목코드 로 화면을 다시 읽는다.
+ * 담기: POST /api/goals → 201이면 그 자격증의 일정을 받아 두고, ?q=검색어&added=종목코드 로 화면을 다시 읽는다.
  * 주소에 q가 있으면(담은 뒤 다시 읽었을 때) 바로 같은 검색을 한다.
  */
 function setUpCertSearch(form) {
@@ -209,6 +210,8 @@ function setUpCertSearch(form) {
       });
       const data = await response.json().catch(() => null);
       if (response.status === 201 && data) {
+        button.querySelector('[data-label]').textContent = '일정 받는 중…';
+        await receiveScheduleQuietly(`${form.dataset.api}/${encodeURIComponent(data.jmCd)}/refresh`);
         const params = new URLSearchParams({ q: lastQuery, added: data.jmCd });
         window.location.replace(`${window.location.pathname}?${params}`);
         return;
@@ -268,6 +271,92 @@ function setUpGoalList(list) {
     }
     setBusy(button, false);
   });
+}
+
+/**
+ * 자격증 일정표: 받은 지 하루가 지났거나 한 번도 받지 않은 해가 있으면(data-needs-refresh) 화면을 연 뒤 새로 받는다.
+ * 200(받음)이나 502(받지 못함. 실패가 기록되어 다시 읽은 화면이 그 상태를 보여 줌)이면 서버가 그린 화면을 다시 읽는다.
+ * 다시 읽은 화면은 needsRefresh가 false라서 되풀이되지 않는다 (FetchPolicy: 성공 뒤 24시간, 실패 뒤 10분은 다시 받지 않음).
+ * [다시 시도]는 {"retry": true}를 보내 실패 뒤 10분 기다림을 건너뛴다.
+ */
+function setUpCertSchedule(box) {
+  if (!box) {
+    return;
+  }
+  const status = box.querySelector('[data-refresh-status]');
+  const errorBox = box.querySelector('[data-refresh-error]');
+  const retryButtons = box.querySelectorAll('[data-retry]');
+
+  /** 화면을 다시 읽게 되면 true. */
+  async function refresh(retry) {
+    hideError(errorBox);
+    retryButtons.forEach((b) => { b.disabled = true; });
+    try {
+      const response = await postRefresh(box.dataset.refreshApi, retry);
+      if (response.status === 200 || response.status === 502) {
+        window.location.reload();
+        return true;
+      }
+      const data = await response.json().catch(() => null);
+      showRefreshFailure(data?.error?.message ?? `일정을 확인하지 못했습니다 (HTTP ${response.status}). 잠시 후 다시 시도하세요.`);
+    } catch (e) {
+      showRefreshFailure('서버에 연결하지 못했습니다. 인터넷 연결과 서버가 켜져 있는지 확인한 뒤 다시 시도하세요.');
+    }
+    retryButtons.forEach((b) => { b.disabled = false; });
+    return false;
+  }
+
+  /** 돌던 표시를 멈추고, "확인하는 중"이던 해의 문장을 바꾼다. 까닭은 오류 상자에 쓴다. */
+  function showRefreshFailure(message) {
+    status.replaceChildren();
+    showError(errorBox, message);
+    box.querySelectorAll('[data-pending-spinner]').forEach((spinner) => spinner.remove());
+    box.querySelectorAll('[data-pending-text]').forEach((text) => { text.textContent = '일정을 확인하지 못했습니다'; });
+  }
+
+  box.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-retry]');
+    if (!button || button.disabled) {
+      return;
+    }
+    setBusy(button, true, '받는 중…');
+    const reloading = await refresh(true);
+    if (!reloading) {
+      setBusy(button, false);
+    }
+  });
+
+  if (box.dataset.needsRefresh === 'true') {
+    refresh(false);
+  }
+}
+
+/** POST /api/certs/{종목코드}/refresh. retry이면 본문 {"retry": true}를 보낸다. */
+function postRefresh(url, retry, signal) {
+  const options = { method: 'POST', headers: { Accept: 'application/json' }, signal };
+  if (retry) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify({ retry: true });
+  }
+  return fetch(url, options);
+}
+
+/**
+ * 방금 담은 자격증의 일정을 받아 둔다 (PLAN.md 6.3 R3 → R4). 결과는 보지 않는다:
+ * 담기는 이미 끝났고, 받지 못했으면 일정표를 열 때 다시 확인해 그 상태를 보여 준다.
+ */
+async function receiveScheduleQuietly(url) {
+  const controller = new AbortController();
+  // 외부 API가 느리면(한 해에 최대 15초) "담았습니다" 화면을 오래 미루지 않는다.
+  // [가정] 브라우저가 기다리기를 그만둬도 서버는 받기를 마치고 저장한다.
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    await postRefresh(url, false, controller.signal);
+  } catch (e) {
+    // 위 설명대로 일부러 넘긴다
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function showError(box, message) {

@@ -37,17 +37,19 @@ public final class ExamStages {
     public static List<ExamStage> from(List<ExamSchedule> rows, String qualgbCd) {
         Map<String, Builder> stages = new LinkedHashMap<>();
         for (ExamSchedule row : rows) {
+            // 접수 기간: 기술자격 필기는 정기와 빈자리 추가접수가 다른 행으로 오지만, 기술자격 실기와 전문자격은
+            // 정기 접수 시작부터 빈자리 추가접수 끝까지가 한 기간으로 온다 [확인: PLAN.md 7.1의 8번]
             if ("S".equals(qualgbCd)) {
-                add(stages, row, professionalStageName(row.description()), false,
+                add(stages, row, professionalStageName(row.description()), false, true,
                         row.docRegStart(), row.docRegEnd(), row.docExamStart(), row.docExamEnd(), row.docPass());
                 continue;
             }
             if (row.hasWrittenDates()) {
-                add(stages, row, "필기", false,
+                add(stages, row, "필기", false, false,
                         row.docRegStart(), row.docRegEnd(), row.docExamStart(), row.docExamEnd(), row.docPass());
             }
             if (row.hasPracticalDates()) {
-                add(stages, row, "실기", true,
+                add(stages, row, "실기", true, true,
                         row.pracRegStart(), row.pracRegEnd(), row.pracExamStart(), row.pracExamEnd(), row.pracPass());
             }
         }
@@ -72,11 +74,12 @@ public final class ExamStages {
     }
 
     private static void add(Map<String, Builder> stages, ExamSchedule row, String name, boolean practical,
-            LocalDate regStart, LocalDate regEnd, LocalDate examStart, LocalDate examEnd, LocalDate announce) {
+            boolean registrationMerged, LocalDate regStart, LocalDate regEnd, LocalDate examStart, LocalDate examEnd,
+            LocalDate announce) {
         String key = row.implYear() + "/" + row.implSeq() + "/" + name;
         // 같은 단계의 둘째 행은 접수 기간만 다르다 [확인: PLAN.md 7.1의 5번]. 시험 기간과 발표일은 첫 행 것을 쓴다.
         Builder b = stages.computeIfAbsent(key, k -> new Builder(row.implYear(), row.implSeq(), name, practical,
-                new DateRange(examStart, examEnd), announce));
+                registrationMerged, new DateRange(examStart, examEnd), announce));
         DateRange registration = new DateRange(regStart, regEnd);
         if (!registration.isEmpty() && !b.registrations.contains(registration)) {
             b.registrations.add(registration);
@@ -92,15 +95,18 @@ public final class ExamStages {
         private final int round;
         private final String name;
         private final boolean practical;
+        private final boolean registrationMerged;
         private final DateRange exam;
         private final LocalDate announce;
         private final List<DateRange> registrations = new ArrayList<>();
 
-        Builder(int year, int round, String name, boolean practical, DateRange exam, LocalDate announce) {
+        Builder(int year, int round, String name, boolean practical, boolean registrationMerged, DateRange exam,
+                LocalDate announce) {
             this.year = year;
             this.round = round;
             this.name = name;
             this.practical = practical;
+            this.registrationMerged = registrationMerged;
             this.exam = exam;
             this.announce = announce;
         }
@@ -109,7 +115,7 @@ public final class ExamStages {
             List<DateRange> sorted = registrations.stream()
                     .sorted(Comparator.comparing(DateRange::start, Comparator.nullsLast(Comparator.naturalOrder())))
                     .toList();
-            return new ExamStage(year, round, name, practical, sorted, exam, announce);
+            return new ExamStage(year, round, name, practical, sorted, registrationMerged, exam, announce);
         }
     }
 }

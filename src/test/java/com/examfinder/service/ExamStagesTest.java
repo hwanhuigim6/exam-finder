@@ -32,6 +32,19 @@ class ExamStagesTest {
         assertEquals(range(2026, 1, 30, 2026, 3, 3), written.exam());
         assertEquals(LocalDate.of(2026, 3, 11), written.announce());
         assertFalse(written.practical());
+        assertFalse(written.registrationMerged(), "필기의 빈자리 추가접수는 다른 행으로 온다");
+    }
+
+    @Test
+    void 실기와_전문자격의_접수_기간은_빈자리_추가접수까지_합쳐_온다() {
+        // 큐넷: 정보처리기사 2026년 1회 실기 접수 3.23–3.26, 빈자리 4.12–4.13 → API는 3.23–4.13 (PLAN.md 7.1의 8번)
+        ExamStage practical = ExamStages.from(Samples.rows("schedule-2026-T-1320.json"), "T").get(1);
+        assertEquals(List.of(range(2026, 3, 23, 2026, 4, 13)), practical.registrations());
+        assertTrue(practical.registrationMerged());
+        // 큐넷: 공인중개사 37회 접수 8.3–8.7, 빈자리 10.1–10.2 → API는 8.3–10.2
+        ExamStage professional = ExamStages.from(Samples.rows("schedule-2026-S-9630.json"), "S").get(0);
+        assertEquals(List.of(range(2026, 8, 3, 2026, 10, 2)), professional.registrations());
+        assertTrue(professional.registrationMerged());
     }
 
     @Test

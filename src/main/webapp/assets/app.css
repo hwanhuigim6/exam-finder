@@ -215,6 +215,67 @@ a { text-underline-offset: .2em; }
   box-shadow: 0 1px 2px rgba(26, 34, 51, .04);
 }
 .ef-goal-new { animation: ef-flash 2.4s ease-out 1; }
+.ef-goal-link { color: var(--ef-ink); text-decoration: none; }
+.ef-goal-link:hover { color: var(--ef-blue); text-decoration: underline; }
+.ef-goal-link .bi { margin-left: .2rem; font-size: .8em; color: var(--ef-faint); }
+
+/* ── 자격증 일정표 ──────────────────────────────── */
+.ef-back {
+  display: inline-flex; align-items: center; gap: .25rem; margin-bottom: .75rem;
+  color: var(--ef-muted); text-decoration: none; font-weight: 600; font-size: .92rem;
+}
+.ef-back:hover { color: var(--ef-blue); }
+
+.ef-refresh-status { display: flex; align-items: center; gap: .5rem; color: var(--ef-muted); font-size: .9rem; }
+.ef-refresh-status:not(:empty) { margin-bottom: 1rem; }
+
+.ef-year + .ef-year { margin-top: 2.25rem; }
+
+/* 일정이 없거나 오래된 까닭. "시험 없음"으로 읽히지 않게 상자로 눈에 띄게 둔다 */
+.ef-year-state {
+  display: flex; align-items: flex-start; gap: .65rem; margin-bottom: .75rem;
+  padding: .9rem 1rem; border: 1px solid var(--ef-line); border-radius: var(--ef-radius-sm);
+  background: var(--ef-surface); color: var(--ef-muted); font-size: .92rem;
+}
+.ef-year-state > .bi { font-size: 1.1rem; line-height: 1.35; }
+.ef-year-state strong { color: var(--ef-ink); }
+.ef-year-state-text { flex: 1; min-width: 0; }
+.ef-year-pending { background: var(--ef-blue-soft); border-color: var(--ef-blue-line); }
+.ef-year-pending .spinner-border { color: var(--ef-blue); flex-shrink: 0; }
+.ef-year-not-announced > .bi { color: var(--ef-blue); }
+.ef-year-stale, .ef-year-failed { background: var(--ef-amber-soft); border-color: #f1d49a; }
+.ef-year-stale > .bi, .ef-year-failed > .bi { color: var(--ef-amber); }
+.ef-retry { flex-shrink: 0; font-weight: 600; background: var(--ef-surface); }
+
+.ef-stage-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+.ef-stage {
+  background: var(--ef-surface);
+  border: 1px solid var(--ef-line);
+  border-left: 4px solid var(--ef-blue);
+  border-radius: var(--ef-radius-sm);
+  padding: .9rem 1.1rem;
+  box-shadow: 0 1px 2px rgba(26, 34, 51, .04);
+}
+.ef-stage-ended { border-left-color: var(--ef-line); opacity: .7; }
+.ef-stage-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.ef-stage-title { font-weight: 700; }
+.ef-stage-dates { margin: 0; display: grid; gap: .3rem; font-size: .92rem; }
+.ef-stage-dates > div { display: grid; grid-template-columns: 4.5rem 1fr; gap: .5rem; }
+.ef-stage-dates dt { color: var(--ef-muted); font-weight: 600; }
+.ef-stage-dates dd { margin: 0; font-variant-numeric: tabular-nums; }
+.ef-date-note { display: block; color: var(--ef-muted); font-size: .8rem; line-height: 1.35; margin-top: .1rem; }
+.ef-stage-note { margin: .5rem 0 0; color: var(--ef-muted); font-size: .85rem; }
+.ef-stage-note .bi { color: var(--ef-amber); }
+
+/* 넓은 화면에서는 한 단계를 한 줄에: 이름 | 원서접수 | 시험 | 발표 */
+@media (min-width: 768px) {
+  .ef-stage { display: grid; grid-template-columns: 8.5rem 1fr; column-gap: 1.25rem; align-items: start; }
+  .ef-stage-head { flex-direction: column; align-items: flex-start; gap: .3rem; margin-bottom: 0; }
+  .ef-stage-dates { grid-template-columns: 1.4fr 1.4fr 1fr; column-gap: 1.25rem; }
+  .ef-stage-dates > div { display: block; }
+  .ef-stage-dates dt { font-size: .8rem; margin-bottom: .1rem; }
+  .ef-stage-note { grid-column: 2; }
+}
 
 /* ── 바닥 ───────────────────────────────────────── */
 .ef-footer { border-top: 1px solid var(--ef-line); background: var(--ef-surface); padding: 1.5rem 0; }
