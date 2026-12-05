@@ -78,8 +78,12 @@ public final class ExamStages {
             LocalDate announce) {
         String key = row.implYear() + "/" + row.implSeq() + "/" + name;
         // 같은 단계의 둘째 행은 접수 기간만 다르다 [확인: PLAN.md 7.1의 5번]. 시험 기간과 발표일은 첫 행 것을 쓴다.
-        Builder b = stages.computeIfAbsent(key, k -> new Builder(row.implYear(), row.implSeq(), name, practical,
-                registrationMerged, new DateRange(examStart, examEnd), announce));
+        Builder b = stages.get(key);
+        if (b == null) {
+            b = new Builder(row.implYear(), row.implSeq(), name, practical, registrationMerged,
+                    new DateRange(examStart, examEnd), announce);
+            stages.put(key, b);
+        }
         DateRange registration = new DateRange(regStart, regEnd);
         if (!registration.isEmpty() && !b.registrations.contains(registration)) {
             b.registrations.add(registration);

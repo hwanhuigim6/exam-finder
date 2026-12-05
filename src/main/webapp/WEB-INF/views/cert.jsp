@@ -3,6 +3,7 @@
 <c:set var="pageTitle" value="${empty cert ? '자격증 일정' : cert.name()}"/>
 <c:set var="activeNav" value="certs"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
+<main id="main" class="container ef-main">
 <%-- CertServlet이 넘기는 값: cert(Cert), years(List<ScheduleYearView>), needsRefresh, keyConfigured, dbError(문장)
      needsRefresh이면 app.js가 POST /api/certs/{종목코드}/refresh 를 부르고, 끝나면(200·502) 이 화면을 다시 읽는다.
      [다시 시도]는 같은 주소에 {"retry": true}를 보낸다. --%>
@@ -80,25 +81,20 @@
                     <span class="ef-stage-title"><c:out value="${s.title()}"/></span>
                     <c:if test="${s.ended()}"><span class="ef-badge ef-badge-ended">끝남</span></c:if>
                   </div>
+                  <%-- dt·dd를 div로 묶으면 Eclipse 검사기가 경고를 내므로 묶지 않고, 배치는 app.css의 grid로 한다. --%>
                   <dl class="ef-stage-dates">
-                    <div>
-                      <dt>원서접수</dt>
-                      <dd>
-                        <c:forEach var="r" items="${s.registrationTexts()}"><span class="d-block"><c:out value="${r}"/></span></c:forEach>
-                        <c:if test="${not empty s.registrationNote()}"><span class="ef-date-note"><c:out value="${s.registrationNote()}"/></span></c:if>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>시험</dt>
-                      <dd><c:out value="${s.examText()}"/></dd>
-                    </div>
-                    <div>
-                      <dt>발표</dt>
-                      <dd>
-                        <c:out value="${s.announceText()}"/>
-                        <c:if test="${not empty s.announceNote()}"><span class="ef-date-note"><c:out value="${s.announceNote()}"/></span></c:if>
-                      </dd>
-                    </div>
+                    <dt>원서접수</dt>
+                    <dd>
+                      <c:forEach var="r" items="${s.registrationTexts()}"><span class="d-block"><c:out value="${r}"/></span></c:forEach>
+                      <c:if test="${not empty s.registrationNote()}"><span class="ef-date-note"><c:out value="${s.registrationNote()}"/></span></c:if>
+                    </dd>
+                    <dt>시험</dt>
+                    <dd><c:out value="${s.examText()}"/></dd>
+                    <dt>발표</dt>
+                    <dd>
+                      <c:out value="${s.announceText()}"/>
+                      <c:if test="${not empty s.announceNote()}"><span class="ef-date-note"><c:out value="${s.announceNote()}"/></span></c:if>
+                    </dd>
                   </dl>
                   <c:if test="${s.practical()}">
                     <p class="ef-stage-note"><i class="bi bi-info-circle" aria-hidden="true"></i> 실기는 종목에 따라 이 기간 중 하루만 시행됩니다.</p>
@@ -119,4 +115,5 @@
   </c:otherwise>
 </c:choose>
 
+</main>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>

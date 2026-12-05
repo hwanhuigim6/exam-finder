@@ -1,4 +1,3 @@
-</main>
 <footer class="ef-footer">
   <div class="container ef-footer-inner">
     <p class="ef-footer-brand">틈새시험 — 비는 날에 볼 수 있는 자격시험 찾기</p>
@@ -6,6 +5,6 @@
       실제 접수와 정확한 시험일은 <a href="https://www.q-net.or.kr/" target="_blank" rel="noopener noreferrer">큐넷</a>에서 꼭 확인하세요.</p>
   </div>
 </footer>
-<script src="${ctx}/assets/app.js?v=20261206b" defer></script>
+<script src="${ctx}/assets/app.js?v=20261206c" defer></script>
 </body>
 </html>

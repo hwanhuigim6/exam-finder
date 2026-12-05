@@ -3,6 +3,7 @@
 <c:set var="code" value="${requestScope['jakarta.servlet.error.status_code']}"/>
 <c:set var="pageTitle" value="${code == 404 ? '페이지 없음' : '오류'}"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
+<main id="main" class="container ef-main">
 <%-- 없는 주소, 허용되지 않은 방식, 서버 오류 때 보여 준다 (web.xml).
      Tomcat 기본 오류 화면은 서버 버전과 내부 오류를 드러내므로 쓰지 않는다. 예외 내용은 서버 로그에만 남는다. --%>
 
@@ -31,4 +32,5 @@
   </div>
 </div>
 
+</main>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>

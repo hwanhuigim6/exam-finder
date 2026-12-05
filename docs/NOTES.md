@@ -330,3 +330,44 @@ API가 주는 값이라 고칠 수 없다. 날짜는 API 그대로 두고, 해�
 
 **남은 것**
 - Eclipse에서 새 zip을 다시 가져와 확인 (사용자).
+
+## 2026-12-06 (일) 3단계: Eclipse에서 실행되지 않음, Eclipse 경고 15개
+
+**프롬프트**: "가져왔는데 run as 해서 실행이 안돼. 네가 확인해줄 수 있을까?", 옛 Tomcat을 멈춰도 되는지 묻자 "멈춰 줘"
+
+**Run As가 안 된 까닭** (6시 40분쯤)
+- 증상: 새 zip을 가져와 Run As → Run on Server를 눌러도 서버가 켜지지 않았다.
+- 확인한 것: 워크스페이스의 `.metadata\.log`에 6시 39분 "Several ports (8005, 8080) required by Tomcat v11.0 Server at localhost are already in use"가 세 번, 6시 38분 "A workspace crash was detected"가 있었다.
+- 원인: 1시 41분에 그전 Eclipse가 켠 Tomcat(`javaw`, 실행 폴더가 워크스페이스의 `tmp0`)이 그 Eclipse가 닫힌 뒤에도 남아 8005·8080을 잡고 있었다. 그 Tomcat을 켠 Eclipse 프로세스는 이미 없었다.
+- 해결: 사용자에게 물은 뒤("멈춰 줘") 그 Tomcat의 종료 포트 8005에 `SHUTDOWN`을 보내 정상 종료시켰다. 보내기 전에 그 프로세스의 실행 명령이 Eclipse 워크스페이스의 `tmp0`을 쓰는지 확인했다.
+- 결과: Run on Server로 켜짐. 콘솔에 "설정 확인 완료", "하루 1번 새 일정 확인을 켰습니다". 내장 브라우저에서 `http://localhost:8080/exam-finder/certs`와 `/certs/9630`이 열림.
+- Servers 창에 꺼져 있는 "Tomcat v11.0 Server at localhost (2)"가 하나 더 있다. 실행이 안 될 때 다시 시도하면서 생긴 것으로 보인다 (추측). 지우지 않고 그대로 두었다.
+
+**Eclipse 경고** (Claude가 Eclipse 화면에서 확인): 오류 0, 경고 107개 = `library-finder` 92개 + exam-finder 15개.
+1단계(화면에서 확인)와 2단계(개수로 추정)에는 exam-finder 경고가 0개였다. 경고가 나온 `header.jspf`·`footer.jspf`는 그때와 같은 구조였다. Eclipse가 비정상 종료 뒤 다시 켜지며 프로젝트 전체를 다시 검사해서 나온 것일 수 있으나 확인하지 못했다 (추측).
+
+| 경고 | 곳 | 고친 방법 |
+|---|---|---|
+| The value of the lambda parameter k is not used (1개) | `ExamStages.java` 81줄 | `computeIfAbsent` 대신 `get`으로 찾고 없으면 `put` |
+| Invalid location of tag (div, dt, dd) (9개) | `cert.jsp` 날짜 목록 `<dl>` | dt·dd를 div로 묶지 않고 `app.css`의 grid로 배치. 넓은 화면은 `grid-auto-flow: column`으로 윗줄 dt, 아랫줄 dd의 세 칸 |
+| No end tag (`</main>`), No start tag (`<main>`) (2개) | `header.jspf` 34줄, `footer.jspf` 1줄 | `<main>`과 `</main>`을 화면 JSP 네 개(`certs`, `cert`, `periods`, `error`)로 옮김 |
+| Unknown tag (c:set, c:out) (2개) | `header.jspf` 2·8줄 | `header.jspf`에도 taglib 선언. 포함하는 JSP와 같은 uri라 겹쳐도 된다 |
+| Undefined attribute name (crossorigin) (1개) | `header.jspf` 12줄 | preconnect에서 `crossorigin`을 뺌. 같은 주소의 스타일시트도 crossorigin 없이 받는다 |
+
+- `app.css`가 바뀌었으므로 CSS·JS 주소의 버전 표시를 `?v=20261206c`로 올렸다. 옛 CSS를 받아 둔 브라우저가 새 HTML에 옛 CSS를 쓰지 않게 하려는 것이다.
+
+**확인한 결과** (Claude가 확인)
+- `mvn package`: 테스트 92개 통과.
+- 개발용 Tomcat 8091: `/certs`, `/periods`, `/certs/1320`, `/certs/9630`, 없는 주소(404), 없는 종목 1321(404) 모두 `<main>`이 한 번 열리고 닫히며 바로 뒤에 footer. 일정표 날짜 배치는 폭 1024px(한 줄에 세 칸)와 375px(항목마다 한 줄) 모두 고치기 전과 같음. 서버 로그 오류 0.
+- zip 93개 파일 다시 만듦. 비밀값 검사: 프로젝트 105개, zip 93개 파일 모두 0건.
+
+**오류와 해결**
+- Claude가 Eclipse 창을 앞으로 가져오려다 Eclipse가 하나 더 실행됐다. 같은 워크스페이스는 이미 쓰는 중이라 작업 공간 선택 창에서 멈춰 있었고, Cancel로 닫았다. 바뀐 것은 없다.
+
+**Eclipse에서 다시 확인** (7시쯤)
+- 프롬프트: 확인 방법(zip 다시 가져오기, Claude가 워크스페이스 사본에 덮어쓰기)을 묻자 "네가 덮어써 줘", 새로고침을 부탁하자 "F5 눌렀어"
+- 새 zip과 워크스페이스 사본을 비교하니 다른 파일은 고친 8개뿐이었다. 원래 8개를 따로 복사해 둔 뒤 덮어썼다.
+- Eclipse는 밖에서 바뀐 파일을 저절로 읽지 않았다. 이 Eclipse 묶음은 파일을 열 때만 바뀐 것을 확인한다 (`refresh.lightweight.enabled`). Claude의 Eclipse 권한으로는 메뉴의 Refresh를 누를 수 없어 사용자가 F5를 눌렀다.
+- 결과 (Claude가 Eclipse 화면에서 확인): Problems 오류 0, 경고 92개 모두 `library-finder`, 정보 1개는 Servers의 `server.xml` 안내. exam-finder는 오류·경고 0.
+- Eclipse Tomcat 8080: 07:03:39–40에 exam-finder를 다시 읽음, 콘솔에 경고·오류 없음. `/certs/1320`이 새 CSS(`?v=20261206c`)로 고치기 전과 같은 모양. `/certs`, `/periods`, `/certs/9630`, 404 화면 모두 `<main>` 하나.
+- zip 자체를 새로 가져와 본 것은 아니다. 새 워크스페이스와 빈 DB에서의 시험은 6단계에서 한다.

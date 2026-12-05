@@ -4,6 +4,7 @@
 <c:set var="pageTitle" value="자격증"/>
 <c:set var="activeNav" value="certs"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
+<main id="main" class="container ef-main">
 <%-- CertsServlet이 넘기는 값: goals(List<Cert>), dbError(문장), queryMax, goalMax,
      addedCert(방금 담은 자격증. 없으면 null)
      검색 결과는 app.js가 GET /api/certs?q= 로 받아 아래 template으로 그린다.
@@ -126,4 +127,5 @@
   </div>
 </div>
 
+</main>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>

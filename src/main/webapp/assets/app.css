@@ -259,8 +259,8 @@ a { text-underline-offset: .2em; }
 .ef-stage-ended { border-left-color: var(--ef-line); opacity: .7; }
 .ef-stage-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
 .ef-stage-title { font-weight: 700; }
-.ef-stage-dates { margin: 0; display: grid; gap: .3rem; font-size: .92rem; }
-.ef-stage-dates > div { display: grid; grid-template-columns: 4.5rem 1fr; gap: .5rem; }
+/* dt와 dd가 번갈아 오므로 좁은 화면에서는 두 칸 grid가 "이름 | 날짜"를 한 줄씩 짝지어 준다. */
+.ef-stage-dates { margin: 0; display: grid; grid-template-columns: 4.5rem 1fr; gap: .3rem .5rem; font-size: .92rem; }
 .ef-stage-dates dt { color: var(--ef-muted); font-weight: 600; }
 .ef-stage-dates dd { margin: 0; font-variant-numeric: tabular-nums; }
 .ef-date-note { display: block; color: var(--ef-muted); font-size: .8rem; line-height: 1.35; margin-top: .1rem; }
@@ -271,9 +271,9 @@ a { text-underline-offset: .2em; }
 @media (min-width: 768px) {
   .ef-stage { display: grid; grid-template-columns: 8.5rem 1fr; column-gap: 1.25rem; align-items: start; }
   .ef-stage-head { flex-direction: column; align-items: flex-start; gap: .3rem; margin-bottom: 0; }
-  .ef-stage-dates { grid-template-columns: 1.4fr 1.4fr 1fr; column-gap: 1.25rem; }
-  .ef-stage-dates > div { display: block; }
-  .ef-stage-dates dt { font-size: .8rem; margin-bottom: .1rem; }
+  /* 두 줄을 세로로 먼저 채우면 dt가 윗줄, dd가 아랫줄에 와서 세 칸이 된다. */
+  .ef-stage-dates { grid-template-rows: auto auto; grid-auto-flow: column; grid-template-columns: 1.4fr 1.4fr 1fr; gap: .1rem 1.25rem; }
+  .ef-stage-dates dt { font-size: .8rem; }
   .ef-stage-note { grid-column: 2; }
 }
 

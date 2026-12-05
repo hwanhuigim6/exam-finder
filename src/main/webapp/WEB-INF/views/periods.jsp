@@ -3,6 +3,7 @@
 <c:set var="pageTitle" value="비는 기간"/>
 <c:set var="activeNav" value="periods"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
+<main id="main" class="container ef-main">
 <%-- PeriodsServlet이 넘기는 값: periods(List<PeriodView>), dbError(문장), today(yyyy-MM-dd), nameMax,
      addedId(방금 추가한 기간 ID. 없으면 null)
      추가 버튼은 app.js가 POST /api/periods를 부르고, 성공하면 ?added=새 ID 로 이 화면을 다시 읽는다. --%>
@@ -95,4 +96,5 @@
   </div>
 </div>
 
+</main>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>
