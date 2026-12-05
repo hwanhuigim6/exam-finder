@@ -45,9 +45,7 @@
     <location>/WEB-INF/views/error.jsp</location>
   </error-page>
 
-  <welcome-file-list>
-    <welcome-file>index.jsp</welcome-file>
-  </welcome-file-list>
+  <!-- 첫 화면은 HomeServlet(@WebServlet(""))이 맡으므로 welcome-file-list를 두지 않는다 -->
 
   <!-- 서블릿은 @WebServlet, 리스너는 @WebListener 어노테이션으로 등록한다 -->
 </web-app>

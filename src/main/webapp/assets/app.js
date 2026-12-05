@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setUpCertSearch(document.querySelector('[data-cert-search]'));
   setUpGoalList(document.querySelector('[data-goal-list]'));
   setUpCertSchedule(document.querySelector('[data-cert-schedule]'));
+  setUpHomeRefresh(document.querySelector('[data-home-refresh]'));
 });
 
 /** 비는 기간 추가: POST /api/periods → 201이면 ?added=새 ID 로 화면을 다시 읽는다. */
@@ -329,6 +330,58 @@ function setUpCertSchedule(box) {
   if (box.dataset.needsRefresh === 'true') {
     refresh(false);
   }
+}
+
+/**
+ * 첫 화면: 받은 지 하루가 지났거나 한 번도 받지 않은 자격증(data-refresh-certs)이 있으면, 저장된 일정으로 그린 화면을
+ * 먼저 보여 주고 하나씩 새로 받는다 (PLAN.md 6.3 R4). 외부 API를 한꺼번에 여러 번 부르지 않도록 차례로 부른다.
+ * 하나라도 200(받음)이나 502(받지 못함, 실패가 기록됨)이면 모두 끝난 뒤 서버가 그린 화면을 다시 읽는다.
+ * 다시 읽은 화면에서는 그 자격증이 data-refresh-certs에 없으므로 되풀이되지 않는다 (FetchPolicy).
+ */
+function setUpHomeRefresh(box) {
+  if (!box) {
+    return;
+  }
+  const certs = box.dataset.refreshCerts.split(' ').filter(Boolean);
+  if (certs.length === 0) {
+    return;
+  }
+  const status = box.querySelector('[data-refresh-status]');
+  const text = box.querySelector('[data-refresh-text]');
+  const errorBox = box.querySelector('[data-refresh-error]');
+
+  async function refreshAll() {
+    let received = false;
+    let failure = null;
+    for (const [index, jmCd] of certs.entries()) {
+      if (certs.length > 1) {
+        text.textContent = `새 일정이 있는지 확인하는 중… (${index + 1}/${certs.length})`;
+      }
+      try {
+        const response = await postRefresh(`${box.dataset.refreshApi}/${encodeURIComponent(jmCd)}/refresh`, false);
+        if (response.status === 200 || response.status === 502) {
+          received = true;
+          continue;
+        }
+        const data = await response.json().catch(() => null);
+        failure = data?.error?.message ?? `일정을 확인하지 못했습니다 (HTTP ${response.status}). 잠시 후 다시 시도하세요.`;
+      } catch (e) {
+        // 서버에 닿지 않으면 남은 자격증도 같으므로 멈춘다
+        failure = '서버에 연결하지 못했습니다. 인터넷 연결과 서버가 켜져 있는지 확인한 뒤 새로고침하세요.';
+        break;
+      }
+    }
+    if (received) {
+      window.location.reload();
+      return;
+    }
+    status.replaceChildren();
+    showError(errorBox, failure);
+    box.querySelectorAll('[data-pending-spinner]').forEach((spinner) => spinner.remove());
+    box.querySelectorAll('[data-pending-text]').forEach((pending) => { pending.textContent = '일정을 확인하지 못했습니다'; });
+  }
+
+  refreshAll();
 }
 
 /** POST /api/certs/{종목코드}/refresh. retry이면 본문 {"retry": true}를 보낸다. */

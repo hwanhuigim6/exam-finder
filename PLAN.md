@@ -40,12 +40,12 @@
 | 요구사항 (원문) | 어디에서 충족하나 | 단계 | 상태 |
 |---|---|---|---|
 | 자유 주제 웹사이트 | 1장의 서비스 전체 | 1–5 | 예정 |
-| JSP | `WEB-INF/views/`의 화면 4개 (4장) | 1–5 | 1단계: `periods.jsp`, `error.jsp`. 2단계: `certs.jsp`. 3단계: `cert.jsp` |
-| Servlet | 화면용 `web/`, REST API용 `rest/` | 1–5 | 1단계: `PeriodsServlet`, `PeriodApi`. 2단계: `CertsServlet`, `CertApi`, `GoalApi`. 3단계: `CertServlet`, `CertApi`의 refresh |
+| JSP | `WEB-INF/views/`의 화면 4개 (4장) | 1–5 | 1단계: `periods.jsp`, `error.jsp`. 2단계: `certs.jsp`. 3단계: `cert.jsp`. 4단계: `home.jsp`, `common/match-list.jspf` |
+| Servlet | 화면용 `web/`, REST API용 `rest/` | 1–5 | 1단계: `PeriodsServlet`, `PeriodApi`. 2단계: `CertsServlet`, `CertApi`, `GoalApi`. 3단계: `CertServlet`, `CertApi`의 refresh. 4단계: `HomeServlet`, `MatchApi` |
 | MySQL | 테이블 6개 (5장) | 1–4 | 1단계: `free_period` (내 PC에 적용, 저장 확인). 2단계: `cert` 613종목, `goal`. 3단계: `exam_fetch`, `exam_schedule`, `schedule_watch` |
 | Restful API — 외부 API를 쓰는 뜻이라면 | 한국산업인력공단 시험일정 API (7장) | 0, 3 | 0단계 끝: 실제 응답 확인, 샘플 저장 (`src/test/resources/samples/`). 3단계: 받기·파싱·저장·실패 처리, 하루 1번 새 일정 확인, 큐넷과 비교 (7.1의 7–9번) |
-| Restful API — 직접 만드는 뜻이라면 | `/api/…` 주소 12개 (8장) | 1–5 | 1단계: `GET`·`POST /api/periods`. 2단계: `GET /api/certs`, `GET`·`POST`·`DELETE /api/goals`. 3단계: `POST /api/certs/{jmCd}/refresh` |
-| 제출물 1. 이클립스 프로젝트 압축파일 | `scripts/make-submit.ps1`이 만든 zip (10장) | 6 | 1단계: Eclipse에서 zip 가져와 Run on Server까지 확인 (오류·경고 0). 2단계: 새 zip을 다시 가져와 오류 0, 담기·빼기 확인. 3단계: 새 zip을 가져와 Run on Server로 일정표 확인. 그때 나온 exam-finder 경고 15개를 고친 뒤 오류·경고 0 (고친 파일 8개는 zip을 다시 가져오지 않고 워크스페이스 사본에 덮어써 확인) |
+| Restful API — 직접 만드는 뜻이라면 | `/api/…` 주소 12개 (8장) | 1–5 | 1단계: `GET`·`POST /api/periods`. 2단계: `GET /api/certs`, `GET`·`POST`·`DELETE /api/goals`. 3단계: `POST /api/certs/{jmCd}/refresh`. 4단계: `GET /api/matches` |
+| 제출물 1. 이클립스 프로젝트 압축파일 | `scripts/make-submit.ps1`이 만든 zip (10장) | 6 | 1단계: Eclipse에서 zip 가져와 Run on Server까지 확인 (오류·경고 0). 2단계: 새 zip을 다시 가져와 오류 0, 담기·빼기 확인. 3단계: 새 zip을 가져와 Run on Server로 일정표 확인. 그때 나온 exam-finder 경고 15개를 고친 뒤 오류·경고 0 (고친 파일 8개는 zip을 다시 가져오지 않고 워크스페이스 사본에 덮어써 확인). 4단계: 워크스페이스 사본을 새 zip과 같게 맞춰 오류 0, 경고 1개(`HomeView` 람다)를 고친 뒤 오류·경고 0, Eclipse Tomcat에서 첫 화면 확인 |
 | 제출물 2. MySQL SQL 파일 | `sql/exam_finder.sql` 한 개 (10장) | 1–6 | 1단계: DB와 `free_period`. 2단계: `cert`(613종목 데이터), `goal`. 3단계: 일정 테이블 3개 (예시 일정은 6단계) |
 | 제출물 3. 구현보고서 | `docs/보고서 양식.docx`를 채운 파일 (11장) | 7 | 예정 |
 
@@ -87,10 +87,11 @@ scripts/dev-tomcat.ps1         개발 확인용 Tomcat 실행 (제출물 아님)
 src/main/java/com/examfinder/
   config/     AppConfig, StartupListener(인코딩 설정, 새 일정 확인 타이머 켜고 끄기)
   external/   QualExamClient(HTTP 요청), QualExamParser(JSON → 객체), ExternalApiException
-  model/      Cert, FreePeriod, ExamSchedule(API 한 행), ExamStage(시험 단계 하나), ExamMatch …  (record)
+  model/      Cert, FreePeriod, ExamSchedule(API 한 행), ExamStage(시험 단계 하나), DateRange …  (record)
   dao/        Db, CertDao, GoalDao, PeriodDao, ScheduleDao, WatchDao
   service/    ScheduleService(받아 오기 규칙), ScheduleWatcher(하루 1번 새 일정 확인),
-              ExamStages(API 행 → 시험 단계), ExamMatcher(겹침 판정), RegistrationStatus(접수 상태)
+              ExamStages(API 행 → 시험 단계), ExamMatcher(겹침 판정), RegistrationStatus(접수 상태),
+              MatchService(첫 화면과 /api/matches가 함께 쓰는 "내 시험 찾기")
   rest/       우리 REST API 서블릿: CertApi, GoalApi, PeriodApi, MatchApi + 공통 JsonServlet
   web/        화면 서블릿: HomeServlet, CertsServlet, PeriodsServlet + Visitor(방문자 쿠키)
 src/main/resources/app.properties        DB 주소·계정·비밀번호(빈칸), API 키(빈칸)
@@ -225,7 +226,7 @@ API는 개인별 시험일이 아니라 **시험 기간**(시작일–종료일)
 | 겹치는 날 없음 | 결과에 넣지 않음 |
 | 시험 기간이 끝남 | 결과에 넣지 않음 |
 | API의 시험 날짜가 비어 있음 | 판정하지 않고 일정표에 "날짜 미정" |
-| 필기 날짜 5개가 모두 비고 실기만 있음 (예: 기능사 0회) | 필기 단계는 만들지 않는다. 필기 면제자 대상 검정으로 보이므로 [추측] 실기를 어떻게 보여 줄지는 4단계에서 정한다 |
+| 필기 날짜 5개가 모두 비고 실기만 있음 (예: 기능사 0회) | 필기 단계는 만들지 않는다. 실기는 다른 단계처럼 판정하고 "필기 없이 실기만 있는 회차입니다. 응시 자격은 큐넷에서 확인하세요"를 붙인다 (12.6 결정). 필기 면제자 대상이라는 것은 추측이라, 숨겼다가 틀리면 시험을 놓치게 되기 때문이다 |
 
 - 시작일과 종료일은 둘 다 포함한다. 비는 기간의 마지막 날과 시험 첫날이 같으면 1일 겹침이다.
 - 서로 겹치거나 이어지는 비는 기간은 하나로 합쳐 판정하고 이름을 함께 보여 준다.
@@ -240,11 +241,14 @@ API는 개인별 시험일이 아니라 **시험 기간**(시작일–종료일)
 | 상태 | 기준 | 순서 |
 |---|---|---|
 | 접수 중 | 오늘이 접수 기간 중 하나에 들어 있음 | 1 (마감이 가까운 순) |
+| 접수 중일 수 있음 | 오늘이 합쳐서 온 접수 기간(7.1의 8번) 안에 있음 | 1 (접수 중과 함께 마감이 가까운 순) |
 | 접수 예정 | 앞으로 시작할 접수 기간이 있음 | 2 (시작이 가까운 순) |
 | 접수일 미정 | 접수 날짜가 비어 있음 | 3 |
 | 접수 끝 | 모든 접수 기간이 지남 | 접어 두고 "접수가 끝난 시험 n개"로 표시 |
 
-**3단계에서 알게 된 것**: 기술자격 실기와 전문자격의 접수 기간은 정기 접수와 빈자리 추가접수가 한 기간으로 온다 (7.1의 8번). 그 기간 안의 날을 "접수 중"이라고 하면 틀릴 수 있다. 어떻게 보여 줄지는 4단계를 시작할 때 정한다 [결정 전].
+**합쳐서 온 접수 기간 (12.6 결정)**: 기술자격 실기와 전문자격의 접수 기간은 정기 접수와 빈자리 추가접수가 한 기간으로 온다 (7.1의 8번). 정기 접수가 언제 끝나는지는 API에 없으므로 그 기간 안의 날은 "접수 중일 수 있음 · 10.2 마감"으로 쓴다. 시작 전("접수 예정")과 끝 뒤("접수 끝")는 확실하므로 그대로 쓴다.
+- 이유: "접수 중"이라고 단정하면 정기 접수가 끝난 뒤에도 접수할 수 있다고 잘못 알려 준다. 아예 빼면 접수가 급한 시험을 놓친다.
+- 받아들인 단점: 상태 이름이 하나 늘어난다. 정기 접수 첫날처럼 확실히 접수 중인 날도 "~일 수 있음"으로 쓴다.
 
 ### 6.3 요청별 흐름
 
@@ -486,12 +490,20 @@ GET /api/matches
 200 OK
 { "today": "2026-12-05",
   "items": [ {
-    "jmCd": "1320", "certName": "정보처리기사", "year": 2027, "round": 1, "stage": "필기",
+    "jmCd": "1320", "certName": "정보처리기사", "year": 2027, "round": 1, "stage": "필기", "practical": false,
     "examStart": "2027-02-12", "examEnd": "2027-03-02",
-    "overlap": { "type": "PARTIAL", "start": "2027-02-12", "end": "2027-02-28", "days": 17, "periods": ["겨울방학"] },
-    "registration": { "status": "UPCOMING", "ranges": [ { "start": "2027-01-18", "end": "2027-01-21" } ] },
-    "fetchedAt": "2026-12-06T21:10:01" } ] }
+    "overlap": { "type": "PARTIAL", "days": 17,
+                 "parts": [ { "start": "2027-02-12", "end": "2027-02-28", "days": 17, "periods": ["겨울방학"] } ] },
+    "registration": { "status": "UPCOMING", "date": "2027-01-18", "merged": false,
+                      "ranges": [ { "start": "2027-01-18", "end": "2027-01-21" } ] },
+    "fetchedAt": "2026-12-06T21:10:01" } ],
+  "schedules": [ { "jmCd": "1320", "year": 2026, "state": "ok" },
+                 { "jmCd": "1320", "year": 2027, "state": "ok" } ] }
 ```
+
+- `overlap.parts`: 떨어진 비는 기간 두 개와 겹치면 부분이 둘이다. `days`는 그 합이고, 오늘 이전의 날은 세지 않는다 (6.1).
+- `registration.status`: `OPEN`, `MAYBE_OPEN`(합쳐서 온 접수 기간 안), `UPCOMING`, `UNKNOWN`, `CLOSED` (6.2). `date`는 접수 중이면 마감일, 예정이면 시작일.
+- `schedules`: 담은 자격증의 해마다 일정 상태(`ok`, `not-announced`, `stale`, `failed`, `pending`). `items`가 비었을 때 "겹치는 시험 없음"과 "일정을 받지 못함"을 구별하라고 함께 준다.
 
 ```json
 400 Bad Request          모든 오류는 같은 모양
@@ -514,8 +526,10 @@ DB와 네트워크 없이 `package`를 실행하면 함께 돈다.
 | `ExamStages` | 기술자격 두 행 → 필기·실기 두 단계(접수 기간 2개), 필기가 빈 0회, 전문자격 1·2·3차, 차수 이름을 못 읽는 `description`, 실기·전문자격은 접수 기간이 합쳐 왔다는 표시 |
 | `ScheduleYearView`, `StageView` | 해마다 상태 5가지(확인 중, 아직 없음, 받은 일정, 예전 일정, 받지 못함)의 문장, 인증키가 없을 때 [다시 시도]와 "하루에 한 번 확인"을 숨김, 날짜 글자(다른 해, 하루, 미정), 끝난 시험, 합친 접수 기간과 실기 발표일 안내 |
 | `ScheduleWatcher`의 판단 | 24시간 안이면 건너뜀, 건수가 바뀐 자격구분·연도만 고름, 처음 확인, 실패 뒤 다시 시도 |
-| `ExamMatcher` | 내내 비어 있음, 일부 겹침, 1일만 겹침, 안 겹침, 지난 시험, 날짜 없음, 기간 합치기 |
-| `RegistrationStatus` | 접수 첫날과 마지막 날, 두 접수 기간 사이의 날, 모두 끝남, 날짜 없음 |
+| `ExamMatcher` | 손으로 계산한 예 2·3, 내내 비어 있음, 일부 겹침, 1일만 겹침, 안 겹침, 지난 시험, 날짜 없음, 지난 날 빼고 세기, 떨어진 두 기간, 필기 없는 0회, 기간 합치기(겹침·붙음·하루 띄움·포함), 순서 |
+| `RegistrationStatus` | 접수 첫날과 마지막 날, 두 접수 기간 사이의 날, 모두 끝남, 날짜 없음, 합친 접수 기간(접수 중일 수 있음), 끝 날짜 없는 기간, 순서 |
+| `MatchView`, `HomeView` | 예 2·3의 카드 글자, 접수 상태 글자의 경계(오늘 마감, 내일 시작, 다른 해), 카드 아래 안내(실기, 0회, 하루짜리), 접수 끝 따로 모으기, 지난 기간 세기, 받지 못한 일정 알림 묶기와 순서 |
+| `MatchApi` | 예 2의 JSON 모양 (8장) |
 | 입력 검증 | 날짜 순서, 없는 날짜(2월 30일), 긴 이름, 잘못된 종목코드(전각 숫자 포함), 검색어의 띄어쓰기·30자·LIKE 특수문자(`%`, `_`) |
 | `AppConfig` | 환경변수가 `app.properties`보다 먼저, 빈 값 처리 |
 
@@ -528,7 +542,7 @@ REST API는 단계마다 실제 Tomcat과 MySQL에 요청을 보내 확인하고
 필요한 것: Eclipse(Enterprise Java), JDK 25, Tomcat 11, MySQL 8.0.19 이상(7.2), 처음 가져올 때의 인터넷(Maven 라이브러리 내려받기).
 
 순서는 `README.md`의 "Eclipse에서 실행하기"에 있다: Workbench에서 SQL 실행 → zip 가져오기 → `app.properties`에 비밀번호 → Run on Server.
-4단계에서 첫 화면에 [예시로 둘러보기]를 더하면 README에 5번째 순서로 적는다.
+5단계에서 첫 화면에 [예시로 둘러보기]를 더하면 README에 5번째 순서로 적는다 (4단계 설계에서 5단계로 미룸).
 
 zip을 바로 가져오는 방법은 1단계에서 확인했다 (12.6, 내 Eclipse 2026-09 워크스페이스). 위쪽 Select root directory의 Browse는 폴더만 보여 주므로 README에 구분해 적었다. 새 워크스페이스와 빈 DB에서의 시험은 6단계에서 한다.
 
@@ -602,8 +616,8 @@ zip을 바로 가져오는 방법은 1단계에서 확인했다 (12.6, 내 Eclip
 | 12.7–8 (월–화) | **1. 가장 작은 기능** | 비는 기간 추가와 목록 (아래 설명) | Eclipse에서 추가 → 새로고침해도 남아 있음. zip 가져오기 시험. **끝 (12.5–6)**. 코드, 테스트 30개, 화면, zip 스크립트. Eclipse에서 zip 가져와 추가 → 새로고침 확인 |
 | 12.9 (수) | **2. 자격증 담기** | 종목 목록 SQL(613종목), 검색, 담기, 빼기 | "정보처리"와 "공인중개사" 검색 → 담기 → 목록에 보임. **끝 (12.6)**: 코드, 테스트 39개, 화면, API 확인. Eclipse에서 새 zip을 가져와 담기·빼기 확인 |
 | 12.10–11 (목–금) | **3. 일정 받기** | 외부 API 요청, 파싱, 저장, 실패 처리, 시험 단계 만들기(기술·전문), 하루 1번 새 일정 확인 | 정보처리기사와 공인중개사의 일정이 큐넷과 같음. 서버를 여러 번 다시 켜도 확인 기록이 하루 1번. 키를 빼도 화면이 동작. **끝 (12.6)**: 테스트 92개, 일정표 화면. Eclipse에서 일정표가 열리고 exam-finder 오류·경고 0. 큐넷과는 시험 기간·필기 날짜·전문자격 발표일이 같고, 실기·전문자격 접수 기간과 실기 최종 발표일은 API가 주는 값이 달라 화면에 알린다 (7.1의 8, 9번). 서버를 3번 다시 켜도 추가 호출 0. 키 없이 일정표·담기 동작 |
-| 12.12–13 (토–일) | **4. 겹치는 시험** | 겹침 판정, 접수 상태, 첫 화면 | 손으로 계산한 예 3개와 결과가 같음 |
-| 12.14–15 (월–화) | **5. 화면 완성** | 한 줄 일정표, 기간 수정·삭제, 빈 상태와 오류 상태, 휴대폰 화면 | 4장의 상태를 모두 직접 열어 봄 |
+| 12.12–13 (토–일) | **4. 겹치는 시험** | 겹침 판정, 접수 상태, 첫 화면 | 손으로 계산한 예 3개와 결과가 같음. **끝 (12.6)**: 테스트 133개, 예 2·3은 단위 테스트, 예 1은 실제 첫 화면과 `GET /api/matches`에서 같음. Eclipse에서 exam-finder 오류·경고 0, Eclipse Tomcat에서도 예 1이 같음 |
+| 12.14–15 (월–화) | **5. 화면 완성** | 한 줄 일정표, 기간 수정·삭제, [예시로 둘러보기], 빈 상태와 오류 상태, 휴대폰 화면 | 4장의 상태를 모두 직접 열어 봄 |
 | 12.16–17 (수–목) | **6. 교수님 환경 시험** | zip과 SQL만으로 새 워크스페이스·빈 DB에서 실행, 공개 배포 여부 결정 | 10장의 순서 1–5가 그대로 성공 |
 | 12.18 (금) | 예비 | 밀린 일. 없으면 배포 | |
 | 12.19–20 (토–일) | **7. 보고서와 제출** | 보고서 작성, 한워드에서 모든 쪽 확인, 제출물 3개 점검, **20일 제출** | 제출 화면에서 파일 3개를 다시 내려받아 열어 봄 |
@@ -643,7 +657,6 @@ periods.jsp에서 이름과 날짜 입력 → fetch → POST /api/periods → Pe
 
 ## 15. 다음 할 일
 
-1. 4단계를 시작할 때 정한다: 합쳐진 접수 기간(7.1의 8번) 안의 날을 "접수 중"으로 보여 줄지 (6.2).
-2. 6단계(12.16)에 2027년 일정이 그때도 없으면, 14장 첫 줄의 예시 방법을 정한다.
+1. 6단계(12.16)에 2027년 일정이 그때도 없으면, 14장 첫 줄의 예시 방법을 정한다.
 
-끝난 것: 설계, 0단계 실제 응답 확인, 주제 유지 결정, 12장의 결정 4가지 (12.5). 1단계 비는 기간 추가와 목록 (12.5–6). 2단계 자격증 검색·담기·빼기 (12.6). 서비스 이름 확정, 이 폴더만의 git 저장소와 첫 커밋 (12.6). 3단계 일정 받기, 하루 1번 새 일정 확인, 자격증 일정표, Eclipse 확인 (12.6).
+끝난 것: 설계, 0단계 실제 응답 확인, 주제 유지 결정, 12장의 결정 4가지 (12.5). 1단계 비는 기간 추가와 목록 (12.5–6). 2단계 자격증 검색·담기·빼기 (12.6). 서비스 이름 확정, 이 폴더만의 git 저장소와 첫 커밋 (12.6). 3단계 일정 받기, 하루 1번 새 일정 확인, 자격증 일정표, Eclipse 확인 (12.6). 합친 접수 기간은 "접수 중일 수 있음"으로, 필기 없는 0회는 결과에 넣고 안내 (12.6 결정, 6.1·6.2). 4단계 겹침 판정, 접수 상태, 첫 화면, `GET /api/matches`, Eclipse 확인 (12.6).

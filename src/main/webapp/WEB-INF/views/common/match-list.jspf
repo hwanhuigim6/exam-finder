@@ -1,0 +1,40 @@
+<%-- 첫 화면의 결과 카드 목록 (PLAN.md 4장 "첫 화면의 결과 카드"). home.jsp가 cards(List<MatchView>)를 c:set 한 뒤 포함한다.
+     접수가 남은 시험과 접수가 끝난 시험에 한 번씩, 두 번 쓴다.
+     taglib은 Eclipse가 이 파일만 따로 검사할 때 c:를 알도록 여기서도 선언한다 (header.jspf와 같은 까닭). --%>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<ol class="ef-match-list">
+  <c:forEach var="m" items="${cards}">
+    <li class="ef-match ef-match-${m.status()}">
+      <div class="ef-match-head">
+        <h3 class="ef-match-title">
+          <a class="ef-match-cert" href="${ctx}/certs/${m.jmCd()}"><c:out value="${m.certName()}"/></a>
+          <span class="ef-match-stage"><c:out value="${m.title()}"/></span>
+        </h3>
+        <span class="ef-badge ef-badge-${m.status()}"><c:out value="${m.statusText()}"/></span>
+      </div>
+      <%-- dt·dd를 div로 묶지 않는 까닭은 cert.jsp와 같다. 배치는 app.css의 grid로 한다. --%>
+      <dl class="ef-match-dates">
+        <dt>시험 기간</dt>
+        <dd><c:out value="${m.stage().examText()}"/></dd>
+        <dt>내 빈 날</dt>
+        <dd>
+          <span class="ef-overlap ef-overlap-${m.overlap()}"><c:out value="${m.overlapLabel()}"/></span>
+          <c:forEach var="t" items="${m.overlapTexts()}"><span class="d-block"><c:out value="${t}"/></span></c:forEach>
+        </dd>
+        <dt>원서접수</dt>
+        <dd>
+          <c:forEach var="r" items="${m.stage().registrationTexts()}"><span class="d-block"><c:out value="${r}"/></span></c:forEach>
+          <c:if test="${not empty m.stage().registrationNote()}"><span class="ef-date-note"><c:out value="${m.stage().registrationNote()}"/></span></c:if>
+        </dd>
+      </dl>
+      <div class="ef-match-foot">
+        <c:if test="${not empty m.notes()}">
+          <ul class="ef-match-notes">
+            <c:forEach var="n" items="${m.notes()}"><li><i class="bi bi-info-circle" aria-hidden="true"></i> <c:out value="${n}"/></li></c:forEach>
+          </ul>
+        </c:if>
+        <a class="btn btn-sm btn-outline-primary ef-qnet" href="https://www.q-net.or.kr/" target="_blank" rel="noopener noreferrer">큐넷에서 확인<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+      </div>
+    </li>
+  </c:forEach>
+</ol>

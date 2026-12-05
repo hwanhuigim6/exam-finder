@@ -9,6 +9,7 @@
   --ef-blue-line: #c3cff3;
   --ef-amber: #b86e00;
   --ef-amber-soft: #fff1d6;
+  --ef-amber-text: #8a5300;      /* 작은 글씨용. --ef-amber는 흰 바탕에서 대비가 4.5:1에 못 미친다 */
   --ef-green: #1f7a4d;
   --ef-green-soft: #e3f4ea;
   --ef-ink: #1a2233;
@@ -93,7 +94,7 @@ a { text-underline-offset: .2em; }
 .ef-nav-link {
   display: inline-flex; align-items: center; gap: .4rem;
   padding: .45rem .8rem; border-radius: 999px;
-  color: var(--ef-muted); text-decoration: none; font-weight: 600; font-size: .95rem;
+  color: var(--ef-muted); text-decoration: none; font-weight: 600; font-size: .95rem; white-space: nowrap;
 }
 .ef-nav-link:hover { background: var(--ef-blue-soft); color: var(--ef-blue-dark); }
 .ef-nav-link.active { background: var(--ef-blue-soft); color: var(--ef-blue); }
@@ -277,6 +278,88 @@ a { text-underline-offset: .2em; }
   .ef-stage-note { grid-column: 2; }
 }
 
+/* ── 첫 화면 (내 시험) ──────────────────────────── */
+.ef-basis { color: var(--ef-muted); font-size: .9rem; margin-bottom: 1rem; }
+
+/* 자격증이나 비는 기간이 없을 때의 세 단계 안내 */
+.ef-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+.ef-step {
+  display: flex; align-items: flex-start; gap: .85rem;
+  padding: .9rem 1rem; border: 1px solid var(--ef-line); border-radius: var(--ef-radius-sm);
+}
+.ef-step-num {
+  flex-shrink: 0; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%;
+  background: var(--ef-blue-soft); color: var(--ef-blue); font-weight: 800;
+}
+.ef-step-done .ef-step-num { background: var(--ef-green-soft); color: var(--ef-green); }
+.ef-step-text { flex: 1; min-width: 0; }
+.ef-step-text p { margin: .15rem 0 0; color: var(--ef-muted); font-size: .9rem; }
+.ef-step-text .ef-step-warn { color: var(--ef-amber-text); }
+.ef-step-action { flex-shrink: 0; align-self: center; text-decoration: none; }
+
+/* 결과에 들어 있지 않은 일정 (공고 전, 받지 못함). 모양은 자격증 일정표의 .ef-year-state를 쓴다 */
+.ef-notice-list { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.ef-notice-certs { color: var(--ef-ink); }
+
+/* 결과 카드. 왼쪽 띠의 색이 원서접수 상태다 */
+.ef-match-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+.ef-match {
+  background: var(--ef-surface);
+  border: 1px solid var(--ef-line);
+  border-left: 4px solid var(--ef-blue);
+  border-radius: var(--ef-radius-sm);
+  padding: 1rem 1.15rem;
+  box-shadow: 0 1px 2px rgba(26, 34, 51, .04);
+}
+.ef-match-open { border-left-color: var(--ef-green); }
+.ef-match-maybe-open { border-left-color: var(--ef-amber); }
+.ef-match-unknown { border-left-color: var(--ef-faint); }
+.ef-match-closed { border-left-color: var(--ef-line); }
+
+.ef-match-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .4rem .75rem; margin-bottom: .65rem;
+}
+.ef-match-title { font-size: 1.02rem; font-weight: 700; margin: 0; }
+.ef-match-cert { color: var(--ef-ink); text-decoration: none; }
+.ef-match-cert:hover { color: var(--ef-blue); text-decoration: underline; }
+.ef-match-stage { color: var(--ef-muted); font-weight: 600; margin-left: .2rem; }
+
+.ef-match-dates { margin: 0; display: grid; grid-template-columns: 4.5rem 1fr; gap: .35rem .75rem; font-size: .92rem; }
+.ef-match-dates dt { color: var(--ef-muted); font-weight: 600; }
+.ef-match-dates dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.ef-overlap { display: inline-block; font-weight: 700; font-size: .85rem; }
+.ef-overlap-full { color: var(--ef-green); }
+.ef-overlap-partial { color: var(--ef-amber-text); }
+
+.ef-match-foot {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: .5rem 1rem; margin-top: .75rem;
+}
+.ef-match-notes { list-style: none; padding: 0; margin: 0; flex: 1 1 16rem; color: var(--ef-muted); font-size: .85rem; }
+.ef-match-notes .bi { color: var(--ef-amber); }
+.ef-qnet { flex-shrink: 0; margin-left: auto; font-weight: 600; }
+.ef-qnet .bi { margin-left: .3rem; font-size: .8em; }
+
+.ef-badge-open { background: var(--ef-green-soft); color: var(--ef-green); }
+.ef-badge-maybe-open { background: var(--ef-amber-soft); color: var(--ef-amber-text); }
+.ef-badge-unknown, .ef-badge-closed { background: #eef0f4; color: var(--ef-muted); }
+
+/* 접수가 끝난 시험은 접어 둔다 (PLAN.md 6.2) */
+.ef-closed { margin-top: 1.25rem; }
+.ef-closed summary { color: var(--ef-muted); font-weight: 600; cursor: pointer; padding: .35rem 0; }
+.ef-closed[open] summary { margin-bottom: .5rem; }
+.ef-closed .ef-match { opacity: .8; }
+
+/* 겹치는 시험이 없을 때 확인한 자격증과 기간 */
+.ef-checked {
+  display: inline-grid; grid-template-columns: auto auto; gap: .3rem .75rem;
+  margin: 0 auto 1.25rem; text-align: left; font-size: .92rem;
+}
+.ef-checked dt { color: var(--ef-muted); font-weight: 600; }
+.ef-checked dd { margin: 0; }
+
 /* ── 바닥 ───────────────────────────────────────── */
 .ef-footer { border-top: 1px solid var(--ef-line); background: var(--ef-surface); padding: 1.5rem 0; }
 .ef-footer-inner { color: var(--ef-muted); font-size: .85rem; }
@@ -292,4 +375,10 @@ a { text-underline-offset: .2em; }
   .ef-period { flex-direction: column; align-items: flex-start; gap: .6rem; }
   .ef-period-meta { flex-direction: row; align-items: center; }
   .ef-nav-link { padding: .45rem .6rem; }
+}
+
+/* 메뉴 셋이 아이콘과 함께 들어가지 않는 폭(375px 휴대폰 등)에서는 아이콘을 빼고 글자만 둔다 */
+@media (max-width: 439.98px) {
+  .ef-nav { gap: 0; }
+  .ef-nav-link .bi { display: none; }
 }

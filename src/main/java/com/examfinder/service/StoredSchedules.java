@@ -29,6 +29,10 @@ public class StoredSchedules {
     public record Year(int year, FetchState fetch, List<ExamStage> stages, boolean needsRefresh) {
     }
 
+    /** 자격증 하나의 올해와 내년 일정 (첫 화면에서 담은 자격증마다 읽는다). */
+    public record CertSchedule(Cert cert, List<Year> years) {
+    }
+
     private final ScheduleDao dao;
 
     public StoredSchedules(ScheduleDao dao) {
