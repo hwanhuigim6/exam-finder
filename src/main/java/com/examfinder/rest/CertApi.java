@@ -1,17 +1,24 @@
 package com.examfinder.rest;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import com.examfinder.dao.CertDao;
 import com.examfinder.dao.GoalDao;
 import com.examfinder.dao.ScheduleDao;
 import com.examfinder.external.QualExamClient;
 import com.examfinder.model.Cert;
+import com.examfinder.service.CertCatalog;
 import com.examfinder.service.CertService;
+import com.examfinder.service.ExamFinder;
+import com.examfinder.service.ExamMatcher.Match;
 import com.examfinder.service.FetchPolicy;
 import com.examfinder.service.ScheduleService;
 import com.examfinder.service.ScheduleService.RefreshResult;
 import com.examfinder.service.ScheduleService.YearResult;
+import com.examfinder.service.StoredSchedules;
 import com.examfinder.web.Visitor;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -23,15 +30,18 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * 자격증 REST API (PLAN.md 8장).
- * GET /api/certs?q=정보처리 — 이름 검색 (R2). cert 테이블만 읽고 외부 API는 부르지 않는다.
- * POST /api/certs/{jmCd}/refresh — 올해와 내년 일정 받기 (R4). 본문 {"retry": true}이면 실패 직후의 10분 기다림을 건너뛴다.
+ * GET /api/certs?from=2026-12-21&to=2027-02-28&group=정보통신&q=정보처리 — 시험 찾기 (R2). 조건은 모두 없어도 되고,
+ *   없으면 모든 자격증. 화면(/certs)과 같은 결과를 같은 순서(큰 분야, 작은 분야, 종목명 가나다순)로 준다.
+ *   기간(from과 to)을 주면 그 기간과 시험이 겹치는 자격증만, 겹치는 시험(exams)과 함께 준다. 외부 API는 부르지 않는다.
+ * POST /api/certs/{jmCd}/refresh — 올해와 내년 일정 받기 (R4). 본문 {"retry": true}([다시 시도])이면 언제 받았든 새로 받는다.
  */
 @WebServlet(urlPatterns = { "/api/certs", "/api/certs/*" })
 public class CertApi extends JsonServlet {
 
     private static final long serialVersionUID = 1L;
 
-    private final transient CertService service = new CertService(new CertDao(), new GoalDao());
+    private final transient CertService service = new CertService(new CertDao(), new GoalDao(),
+            new StoredSchedules(new ScheduleDao()));
     private final transient CertDao certDao = new CertDao();
     private final transient QualExamClient client = new QualExamClient();
     private final transient ScheduleService schedules = new ScheduleService(new ScheduleDao(), client);
@@ -42,7 +52,12 @@ public class CertApi extends JsonServlet {
         super.destroy();
     }
 
-    /** 응답: {"items": [{"jmCd": "1320", "name": "정보처리기사", …, "added": false}], "hasMore": false} */
+    /**
+     * 응답: {"count": 3, "items": [{"jmCd": "1320", "name": "정보처리기사", "fieldGroup": "정보통신", …, "added": false}]}
+     * 기간을 주면 더한다: "period", items마다 "exams"(접수가 끝나지 않은 겹치는 시험, /api/matches의 items와 같은 모양),
+     * "closed"(접수가 끝난 겹치는 시험), "missingCount"(일정을 받지 못해 빠졌을 수 있는 종목 수),
+     * "years"(기간에 든 해마다 일정을 받은·공고된 종목 수), "unsupportedYears", "fetchedFrom"·"fetchedTo"(견준 일정을 받은 때)
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         respond(resp, () -> {
@@ -50,13 +65,51 @@ public class CertApi extends JsonServlet {
                 throw notFound();
             }
             String ownerId = Visitor.id(req, resp);
-            CertService.SearchResult result = service.search(ownerId, req.getParameter("q"));
-            ObjectNode body = JSON.createObjectNode();
-            ArrayNode items = body.putArray("items");
-            result.items().forEach(hit -> items.add(toJson(hit.cert()).put("added", hit.added())));
-            body.put("hasMore", result.hasMore());
-            writeJson(resp, HttpServletResponse.SC_OK, body);
+            CertService.Listing listing = service.list(ownerId, req.getParameter("q"), req.getParameter("group"),
+                    req.getParameter("from"), req.getParameter("to"));
+            writeJson(resp, HttpServletResponse.SC_OK, toJson(listing));
         });
+    }
+
+    static ObjectNode toJson(CertService.Listing listing) {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("count", listing.count());
+        ExamFinder.Result found = listing.found();
+        Map<String, List<Match>> exams = new HashMap<>();
+        if (found != null) {
+            ObjectNode period = body.putObject("period");
+            period.put("from", found.period().start().toString());
+            period.put("to", found.period().end().toString());
+            found.hits().forEach(h -> exams.put(h.cert().jmCd(), h.matches()));
+        }
+        ArrayNode items = body.putArray("items");
+        for (CertCatalog.Item item : CertCatalog.flatten(listing.groups())) {
+            ObjectNode node = toJson(item.cert()).put("added", item.added());
+            if (found != null) {
+                ArrayNode list = node.putArray("exams");
+                exams.getOrDefault(item.cert().jmCd(), List.of()).forEach(m -> list.add(MatchApi.toJson(m)));
+            }
+            items.add(node);
+        }
+        if (found == null) {
+            return body;
+        }
+        ArrayNode closed = body.putArray("closed");
+        found.closed().forEach(m -> closed.add(MatchApi.toJson(m)));
+        body.put("missingCount", found.missingCerts());
+        ArrayNode years = body.putArray("years");
+        for (ExamFinder.YearCoverage c : found.coverage()) {
+            ObjectNode year = years.addObject();
+            year.put("year", c.year());
+            year.put("total", c.total());
+            year.put("received", c.received());
+            year.put("announced", c.announced());
+        }
+        ArrayNode unsupported = body.putArray("unsupportedYears");
+        found.unsupportedYears().forEach(unsupported::add);
+        body.put("fetchedFrom", found.oldestFetch() == null ? null : found.oldestFetch().toString());
+        body.put("fetchedTo", found.newestFetch() == null ? null : found.newestFetch().toString());
+        return body;
     }
 
     /**
@@ -128,7 +181,8 @@ public class CertApi extends JsonServlet {
         node.put("qualgbCd", c.qualgbCd());
         node.put("qualification", c.qualificationName());
         node.put("grade", c.grade());
-        // 전문자격은 직무분야가 없어서 null로 보낸다
+        // 전문자격은 직무분야가 없어서 둘 다 null로 보낸다
+        node.put("fieldGroup", c.fieldGroup());
         node.put("field", c.field());
         return node;
     }

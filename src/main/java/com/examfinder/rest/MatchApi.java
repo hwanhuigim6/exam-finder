@@ -64,7 +64,8 @@ public class MatchApi extends JsonServlet {
         return body;
     }
 
-    private static ObjectNode toJson(Match m) {
+    /** 겹치는 시험 하나. 시험 찾기(GET /api/certs?from=&to=)도 같은 모양을 쓴다. */
+    static ObjectNode toJson(Match m) {
         ObjectNode node = JSON.createObjectNode();
         node.put("jmCd", m.cert().jmCd());
         node.put("certName", m.cert().name());

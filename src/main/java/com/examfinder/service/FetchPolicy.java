@@ -14,10 +14,18 @@ public final class FetchPolicy {
     public enum Mode {
         /** 담기 직후 등 보통의 요청: 24시간 안에 받았으면 그대로 쓰고, 실패 직후 10분은 기다린다 */
         NORMAL,
-        /** 사용자가 [다시 시도]를 누름: 실패 직후의 10분만 건너뛴다. 24시간 규칙은 지킨다 */
+        /**
+         * 사용자가 [다시 시도]를 누름: 언제 받았든 새로 받는다.
+         * 호출 한도를 아끼는 것보다 정확한 정보가 먼저라서 24시간 규칙도 따르지 않는다 (PLAN.md 12장 결정 5).
+         */
         RETRY,
         /** 하루 1번 새 일정 확인이 건수가 바뀐 것을 봄: 언제 받았든 새로 받는다 (PLAN.md 6.5) */
-        WATCHER
+        WATCHER,
+        /**
+         * 서버가 모든 자격증의 일정을 나눠 받음 (PLAN.md 12장 결정 8): 언제나 받는다.
+         * 받을 것을 고를 때(ScheduleDao.fillTargets) 받은 지 24시간이 지났는지 이미 따졌다.
+         */
+        FILLER
     }
 
     public enum Decision {
@@ -40,13 +48,13 @@ public final class FetchPolicy {
 
     /** @param state 받은 기록. 한 번도 시도하지 않았으면 null */
     public static Decision decide(FetchState state, LocalDateTime now, Mode mode) {
-        if (mode == Mode.WATCHER || state == null) {
+        if (mode != Mode.NORMAL || state == null) {
             return Decision.FETCH;
         }
         if (state.everSucceeded() && now.isBefore(state.succeededAt().plus(FRESH_FOR))) {
             return Decision.FRESH;
         }
-        if (mode == Mode.NORMAL && state.lastAttemptFailed()
+        if (state.lastAttemptFailed()
                 && now.isBefore(state.lastAttemptAt().plus(WAIT_AFTER_FAILURE))) {
             return Decision.WAIT_AFTER_FAILURE;
         }

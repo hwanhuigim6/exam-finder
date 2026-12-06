@@ -2,10 +2,12 @@ package com.examfinder.web;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.examfinder.config.AppConfig;
+import com.examfinder.config.KoreaTime;
 import com.examfinder.config.MissingConfigException;
 import com.examfinder.dao.DbErrors;
 import com.examfinder.dao.GoalDao;
@@ -31,6 +33,9 @@ public class HomeServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private static final Logger LOG = Logger.getLogger(HomeServlet.class.getName());
 
+    /** [예시로 둘러보기]가 넣는 비는 기간의 이름. 담는 자격증은 home.jsp에 이름과 함께 적었다. */
+    static final String SAMPLE_PERIOD_NAME = "예시 기간 (3개월)";
+
     private final transient MatchService service = new MatchService(new GoalDao(), new PeriodDao(),
             new StoredSchedules(new ScheduleDao()));
 
@@ -38,6 +43,7 @@ public class HomeServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String ownerId = Visitor.id(req, resp);
         boolean keyConfigured = AppConfig.get(AppConfig.Setting.API_KEY).isPresent();
+        putSamplePeriod(req, KoreaTime.today());
         try {
             req.setAttribute("home", HomeView.of(service.find(ownerId), keyConfigured));
         } catch (MissingConfigException e) {
@@ -47,5 +53,23 @@ public class HomeServlet extends HttpServlet {
             req.setAttribute("dbError", DbErrors.userMessage(e));
         }
         req.getRequestDispatcher("/WEB-INF/views/home.jsp").forward(req, resp);
+    }
+
+    /** 처음 방문한 사람의 안내에 둔 [예시로 둘러보기]가 POST /api/periods로 보낼 값. 날짜는 서버(한국 시간) 기준이다. */
+    private static void putSamplePeriod(HttpServletRequest req, LocalDate today) {
+        LocalDate end = samplePeriodEnd(today);
+        req.setAttribute("sampleName", SAMPLE_PERIOD_NAME);
+        req.setAttribute("sampleStart", today.toString());
+        req.setAttribute("sampleEnd", end.toString());
+        req.setAttribute("sampleRange", PeriodView.rangeText(today, end));
+    }
+
+    /**
+     * 오늘부터 3개월(끝나는 날 포함). 예: 12월 6일 → 다음 해 3월 5일.
+     * [근거] 한식조리기능사는 2026년 일정 기준으로 거의 매주 필기시험이 있어 3개월이면 겹치는 시험이 여러 개 보인다.
+     * 정보처리기사는 한 해 세 번이라 겹치지 않을 수도 있다. 그래도 "겹치지 않는 자격증"이 어떻게 보이는지 함께 보여 준다.
+     */
+    static LocalDate samplePeriodEnd(LocalDate today) {
+        return today.plusMonths(3).minusDays(1);
     }
 }

@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import com.examfinder.model.FreePeriod;
 
@@ -38,6 +39,63 @@ public class PeriodDao {
                 }
                 return periods;
             }
+        }
+    }
+
+    /** 이 방문자의 기간 하나. 없거나 남의 기간이면 비어 있다. */
+    public Optional<FreePeriod> find(String ownerId, long periodId) throws SQLException {
+        String sql = """
+                SELECT period_id, name, start_date, end_date
+                  FROM free_period
+                 WHERE owner_id = ? AND period_id = ?
+                """;
+        try (Connection con = Db.open(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, ownerId);
+            ps.setLong(2, periodId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new FreePeriod(
+                        rs.getLong("period_id"),
+                        rs.getString("name"),
+                        rs.getDate("start_date").toLocalDate(),
+                        rs.getDate("end_date").toLocalDate()));
+            }
+        }
+    }
+
+    /**
+     * 이 방문자의 기간을 고친다. 없거나 남의 기간이면 false.
+     * MySQL Connector/J는 기본으로 "바뀐 행"이 아니라 "찾은 행" 수를 돌려주므로(useAffectedRows=false),
+     * 같은 값으로 고쳐도 1이 와서 "없는 기간"으로 잘못 보지 않는다.
+     *
+     * @throws java.sql.SQLIntegrityConstraintViolationException 같은 날짜의 다른 기간이 이미 있을 때 (MySQL 오류 1062)
+     */
+    public boolean update(String ownerId, long periodId, String name, LocalDate startDate, LocalDate endDate)
+            throws SQLException {
+        String sql = """
+                UPDATE free_period
+                   SET name = ?, start_date = ?, end_date = ?
+                 WHERE owner_id = ? AND period_id = ?
+                """;
+        try (Connection con = Db.open(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, name);
+            ps.setDate(2, Date.valueOf(startDate));
+            ps.setDate(3, Date.valueOf(endDate));
+            ps.setString(4, ownerId);
+            ps.setLong(5, periodId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /** 이 방문자의 기간을 지운다. 없거나 남의 기간이면 false. */
+    public boolean delete(String ownerId, long periodId) throws SQLException {
+        String sql = "DELETE FROM free_period WHERE owner_id = ? AND period_id = ?";
+        try (Connection con = Db.open(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, ownerId);
+            ps.setLong(2, periodId);
+            return ps.executeUpdate() > 0;
         }
     }
 

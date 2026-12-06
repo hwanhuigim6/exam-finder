@@ -17,7 +17,7 @@ public class GoalDao {
     /** 먼저 담은 순서. */
     public List<Cert> listByOwner(String ownerId) throws SQLException {
         String sql = """
-                SELECT c.jm_cd, c.name, c.qualgb_cd, c.grade, c.field
+                SELECT c.jm_cd, c.name, c.qualgb_cd, c.grade, c.field_group, c.field
                   FROM goal g
                   JOIN cert c ON c.jm_cd = g.jm_cd
                  WHERE g.owner_id = ?
@@ -38,7 +38,7 @@ public class GoalDao {
     /** 누구든 한 명이라도 담은 자격증 (자격구분별). 하루 1번 새 일정 확인이 이 자격증들의 일정만 새로 받는다. */
     public List<Cert> addedByAnyone(String qualgbCd) throws SQLException {
         String sql = """
-                SELECT DISTINCT c.jm_cd, c.name, c.qualgb_cd, c.grade, c.field
+                SELECT DISTINCT c.jm_cd, c.name, c.qualgb_cd, c.grade, c.field_group, c.field
                   FROM goal g
                   JOIN cert c ON c.jm_cd = g.jm_cd
                  WHERE c.qualgb_cd = ?

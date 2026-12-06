@@ -43,8 +43,10 @@ public record HomeView(String todayText, int goalCount, int periodCount, int pas
      * @param certNames 이 알림에 해당하는 자격증 이름. 예: "한식조리기능사, 정보처리기사"
      * @param detail 작은 글씨. 없으면 null
      * @param jmCd 자격증 일정표로 이어 줄 종목코드. 여러 자격증을 묶은 알림이면 null
+     * @param retryCerts [다시 시도]가 차례로 받을 종목코드 (띄어쓰기로 구분). 다시 받을 수 없는 알림이면 null
      */
-    public record ScheduleNotice(String state, int year, String text, String certNames, String detail, String jmCd) {
+    public record ScheduleNotice(String state, int year, String text, String certNames, String detail, String jmCd,
+            String retryCerts) {
     }
 
     /** @param keyConfigured 이 서버에 인증키가 있나. 없으면 새로 받으려 하지 않는다 (ScheduleYearView) */
@@ -114,21 +116,27 @@ public record HomeView(String todayText, int goalCount, int periodCount, int pas
         return problems;
     }
 
-    /** 알림 하나로 묶는 기준. 해, 상태, 문장이 모두 같은 자격증은 같은 알림에 넣는다. */
-    private record NoticeKey(String state, int year, String text, String detail) {
+    /**
+     * 알림 하나로 묶는 기준. 해, 상태, 문장이 모두 같은 자격증은 같은 알림에 넣는다.
+     * canRetry는 상태와 인증키 유무로 정해지므로(ScheduleYearView) 묶음 안에서 모두 같다.
+     */
+    private record NoticeKey(String state, int year, String text, String detail, boolean canRetry) {
 
         static NoticeKey of(ScheduleYearView v, boolean keyConfigured) {
             if (v.state().equals("not-announced")) {
                 // 일정표의 "마지막 확인: 시각"은 자격증마다 달라 묶을 수 없으므로 첫 화면에서는 빼고 확인 주기만 알린다
-                return new NoticeKey(v.state(), v.year(), NOT_ANNOUNCED_TEXT, keyConfigured ? DAILY_CHECK_DETAIL : null);
+                return new NoticeKey(v.state(), v.year(), NOT_ANNOUNCED_TEXT, keyConfigured ? DAILY_CHECK_DETAIL : null,
+                        false);
             }
             return new NoticeKey(v.state(), v.year(), withoutYear(v.headline(), v.year()),
-                    joinNonNull(v.detail(), v.problem()));
+                    joinNonNull(v.detail(), v.problem()), v.canRetry());
         }
 
         ScheduleNotice toNotice(List<Cert> certs) {
             String names = String.join(", ", certs.stream().map(Cert::name).toList());
-            return new ScheduleNotice(state, year, text, names, detail, certs.size() == 1 ? certs.get(0).jmCd() : null);
+            String retryCerts = canRetry ? String.join(" ", certs.stream().map(Cert::jmCd).toList()) : null;
+            return new ScheduleNotice(state, year, text, names, detail, certs.size() == 1 ? certs.get(0).jmCd() : null,
+                    retryCerts);
         }
     }
 

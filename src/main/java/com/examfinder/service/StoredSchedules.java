@@ -41,14 +41,48 @@ public class StoredSchedules {
 
     /** 올해와 내년. 행을 시험 단계로 묶어 돌려준다. */
     public List<Year> read(Cert cert) throws SQLException {
+        return years(cert, dao.fetches(cert.jmCd()), dao.schedules(cert.jmCd()), ScheduleService.yearsToShow(),
+                KoreaTime.now());
+    }
+
+    /**
+     * 여러 자격증의 올해와 내년 (시험 찾기). 자격증마다 읽지 않고 모든 자격증의 기록과 행을 쿼리 두 번으로 읽는다.
+     *
+     * @param certs 견줄 자격증 (분야·이름으로 좁힌 것)
+     */
+    public List<CertSchedule> readAll(List<Cert> certs) throws SQLException {
+        List<Integer> shown = ScheduleService.yearsToShow();
+        int first = shown.get(0);
+        int last = shown.get(shown.size() - 1);
+        Map<String, List<FetchState>> fetches = new HashMap<>();
+        for (FetchState f : dao.fetchesBetween(first, last)) {
+            // computeIfAbsent의 람다는 키를 쓰지 않아 Eclipse가 경고를 내므로 get과 put으로 쓴다 (HomeView와 같다)
+            List<FetchState> list = fetches.get(f.jmCd());
+            if (list == null) {
+                list = new ArrayList<>();
+                fetches.put(f.jmCd(), list);
+            }
+            list.add(f);
+        }
+        Map<String, List<ExamSchedule>> rows = dao.schedulesBetween(first, last);
+        LocalDateTime now = KoreaTime.now();
+        List<CertSchedule> result = new ArrayList<>();
+        for (Cert cert : certs) {
+            result.add(new CertSchedule(cert, years(cert, fetches.getOrDefault(cert.jmCd(), List.of()),
+                    rows.getOrDefault(cert.jmCd(), List.of()), shown, now)));
+        }
+        return result;
+    }
+
+    /** 한 자격증의 기록과 행을 해마다 시험 단계로 묶는다. read와 readAll이 함께 쓴다. */
+    private static List<Year> years(Cert cert, List<FetchState> fetchList, List<ExamSchedule> rows,
+            List<Integer> shown, LocalDateTime now) {
         Map<Integer, FetchState> fetches = new HashMap<>();
-        for (FetchState f : dao.fetches(cert.jmCd())) {
+        for (FetchState f : fetchList) {
             fetches.put(f.implYear(), f);
         }
-        List<ExamSchedule> rows = dao.schedules(cert.jmCd());
-        LocalDateTime now = KoreaTime.now();
         List<Year> years = new ArrayList<>();
-        for (int year : ScheduleService.yearsToShow()) {
+        for (int year : shown) {
             List<ExamSchedule> yearRows = rows.stream().filter(r -> r.implYear() == year).toList();
             FetchState fetch = fetches.get(year);
             boolean needsRefresh = FetchPolicy.decide(fetch, now, FetchPolicy.Mode.NORMAL) == FetchPolicy.Decision.FETCH;

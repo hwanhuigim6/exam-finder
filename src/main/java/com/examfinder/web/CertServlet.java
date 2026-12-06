@@ -13,8 +13,10 @@ import com.examfinder.config.KoreaTime;
 import com.examfinder.config.MissingConfigException;
 import com.examfinder.dao.CertDao;
 import com.examfinder.dao.DbErrors;
+import com.examfinder.dao.PeriodDao;
 import com.examfinder.dao.ScheduleDao;
 import com.examfinder.model.Cert;
+import com.examfinder.model.FreePeriod;
 import com.examfinder.service.StoredSchedules;
 
 import jakarta.servlet.ServletException;
@@ -26,7 +28,7 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * 자격증 일정표 (GET /certs/1320, PLAN.md 6.3 R6). DB에 저장된 일정만 읽어 cert.jsp로 넘긴다.
  * 오래되었거나 한 번도 받지 않은 해가 있으면, 화면을 먼저 보여 준 뒤 app.js가 POST /api/certs/1320/refresh 를 부른다.
- * /certs(자격증 담기)는 CertsServlet이 맡는다. 정확히 같은 주소가 /certs/* 보다 먼저 고른다 (Servlet 규칙).
+ * /certs(시험 찾기)는 CertsServlet이 맡는다. 정확히 같은 주소가 /certs/* 보다 먼저 고른다 (Servlet 규칙).
  */
 @WebServlet("/certs/*")
 public class CertServlet extends HttpServlet {
@@ -35,6 +37,7 @@ public class CertServlet extends HttpServlet {
     private static final Logger LOG = Logger.getLogger(CertServlet.class.getName());
 
     private final transient CertDao certDao = new CertDao();
+    private final transient PeriodDao periodDao = new PeriodDao();
     private final transient StoredSchedules schedules = new StoredSchedules(new ScheduleDao());
 
     @Override
@@ -53,10 +56,15 @@ public class CertServlet extends HttpServlet {
                 return;
             }
             LocalDate today = KoreaTime.today();
-            List<ScheduleYearView> years = schedules.read(cert.get()).stream()
-                    .map(y -> ScheduleYearView.of(y, keyConfigured, today)).toList();
+            List<StoredSchedules.Year> stored = schedules.read(cert.get());
+            List<ScheduleYearView> years = stored.stream().map(y -> ScheduleYearView.of(y, keyConfigured, today)).toList();
+            // 한 줄 일정표에 내 비는 기간을 옅게 겹쳐 그린다. years와 같은 순서라서 JSP는 같은 번호로 꺼낸다.
+            List<FreePeriod> periods = periodDao.listByOwner(Visitor.id(req, resp));
+            List<YearTimeline> timelines = stored.stream()
+                    .map(y -> YearTimeline.of(y.year(), y.stages(), periods, today)).toList();
             req.setAttribute("cert", cert.get());
             req.setAttribute("years", years);
+            req.setAttribute("timelines", timelines);
             req.setAttribute("needsRefresh", years.stream().anyMatch(ScheduleYearView::needsRefresh));
         } catch (MissingConfigException e) {
             req.setAttribute("dbError", e.getMessage());

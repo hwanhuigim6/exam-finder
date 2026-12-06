@@ -31,7 +31,7 @@ class MatchViewTest {
 
     @Test
     void 예2_카드는_일부_겹침_28일과_접수_예정_7일_뒤() {
-        Match m = onlyMatch(new Cert("1320", "정보처리기사", "T", "기사", "정보기술"), "schedule-2026-T-1320.json", "T",
+        Match m = onlyMatch(new Cert("1320", "정보처리기사", "T", "기사", "정보통신", "정보기술"), "schedule-2026-T-1320.json", "T",
                 List.of(period(1, "겨울방학", "2026-02-01", "2026-02-28")), day("2026-01-05"));
         MatchView view = MatchView.of(m, day("2026-01-05"));
 
@@ -47,7 +47,7 @@ class MatchViewTest {
     @Test
     void 예3_카드는_합친_기간_이름_둘과_접수_중일_수_있음_10월_2일_마감() {
         List<Match> matches = ExamMatcher.match(
-                List.of(sample(new Cert("9630", "공인중개사", "S", "전문자격", null), "schedule-2026-S-9630.json", "S")),
+                List.of(sample(new Cert("9630", "공인중개사", "S", "전문자격", null, null), "schedule-2026-S-9630.json", "S")),
                 List.of(period(1, "휴가 앞", "2026-10-28", "2026-10-30"), period(2, "휴가 뒤", "2026-10-31", "2026-11-02")),
                 day("2026-09-15"));
         MatchView view = MatchView.of(matches.get(0), day("2026-09-15"));

@@ -4,9 +4,11 @@
 <c:set var="activeNav" value="home"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <main id="main" class="container ef-main">
-<%-- HomeServlet이 넘기는 값: home(HomeView), dbError(문장)
+<%-- HomeServlet이 넘기는 값: home(HomeView), dbError(문장),
+     sampleName·sampleStart·sampleEnd·sampleRange([예시로 둘러보기]가 넣을 비는 기간)
      home.refreshCerts()가 있으면 app.js가 자격증마다 POST /api/certs/{종목코드}/refresh 를 하나씩 부르고,
-     하나라도 받았으면(200·502) 이 화면을 다시 읽는다. 결과 카드는 common/match-list.jspf가 그린다. --%>
+     하나라도 받았으면(200·502) 이 화면을 다시 읽는다. 알림의 [다시 시도]는 data-retry-certs의 자격증을
+     같은 주소에 {"retry": true}로 차례로 부른다. 결과 카드는 common/match-list.jspf가 그린다. --%>
 
 <div class="ef-page-head">
   <h1>내 시험</h1>
@@ -65,6 +67,34 @@
           </div>
         </li>
       </ol>
+
+      <%-- 자격증을 아직 정하지 않았으면 기간만 골라 그때 시험이 있는 자격증을 볼 수 있다 (PLAN.md 12장 결정 6) --%>
+      <div class="ef-sample">
+        <div class="ef-sample-text">
+          <strong>어떤 자격증을 볼지 아직 모르겠다면</strong>
+          <p>비는 기간만 고르면 그 기간에 시험이 있는 자격증을 모두 보여 드립니다.</p>
+        </div>
+        <a class="btn btn-primary btn-sm ef-sample-button" href="${ctx}/certs">비는 기간으로 시험 찾기</a>
+      </div>
+
+      <%-- 아무것도 넣지 않은 처음 방문자에게만 보인다. app.js가 data-certs의 종목코드를 POST /api/goals로 담고,
+           data-name·data-start·data-end를 POST /api/periods로 넣은 뒤 이 화면을 다시 읽는다. --%>
+      <c:if test="${home.goalCount() == 0 and home.periodCount() == 0}">
+        <div class="ef-sample" data-sample data-goal-api="${ctx}/api/goals" data-period-api="${ctx}/api/periods"
+             data-certs="7910 1320" data-name="<c:out value='${sampleName}'/>" data-start="${sampleStart}" data-end="${sampleEnd}">
+          <div class="ef-sample-text">
+            <strong>먼저 둘러보고 싶다면</strong>
+            <p>한식조리기능사와 정보처리기사를 담고, 오늘부터 3개월을 비는 기간으로 넣어 결과를 보여 드립니다.
+               둘러본 뒤 시험 찾기 화면과 비는 기간 화면에서 빼거나 지울 수 있습니다.</p>
+            <p>넣을 기간: <c:out value="${sampleRange}"/></p>
+          </div>
+          <button type="button" class="btn btn-outline-primary btn-sm ef-sample-button" data-sample-button>
+            <span class="spinner-border spinner-border-sm d-none" aria-hidden="true" data-spinner></span>
+            <span data-label>예시로 둘러보기</span>
+          </button>
+        </div>
+        <div class="alert alert-danger py-2 small d-none mt-3 mb-0" role="alert" data-sample-error></div>
+      </c:if>
     </section>
   </c:when>
 
@@ -94,8 +124,20 @@
                 <div class="ef-notice-certs"><c:out value="${n.certNames()}"/></div>
                 <c:if test="${not empty n.detail()}"><div><c:out value="${n.detail()}"/></div></c:if>
               </div>
-              <c:if test="${not empty n.jmCd() and (n.state() == 'failed' or n.state() == 'stale')}">
-                <a class="btn btn-sm btn-outline-primary ef-retry" href="${ctx}/certs/${n.jmCd()}">일정표 보기</a>
+              <c:set var="showSchedule" value="${not empty n.jmCd() and (n.state() == 'failed' or n.state() == 'stale')}"/>
+              <c:if test="${not empty n.retryCerts() or showSchedule}">
+                <div class="ef-notice-actions">
+                  <c:if test="${not empty n.retryCerts()}">
+                    <button type="button" class="btn btn-sm btn-outline-primary ef-retry" data-retry
+                            data-retry-certs="${n.retryCerts()}">
+                      <span class="spinner-border spinner-border-sm d-none" aria-hidden="true" data-spinner></span>
+                      <span data-label>다시 시도</span>
+                    </button>
+                  </c:if>
+                  <c:if test="${showSchedule}">
+                    <a class="btn btn-sm btn-link ef-notice-link" href="${ctx}/certs/${n.jmCd()}">일정표 보기</a>
+                  </c:if>
+                </div>
               </c:if>
             </li>
           </c:forEach>

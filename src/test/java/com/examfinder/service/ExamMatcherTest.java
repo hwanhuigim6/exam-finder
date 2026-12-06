@@ -26,8 +26,8 @@ import com.examfinder.service.RegistrationStatus.Kind;
 /** PLAN.md 6.1 겹침 판정. 예 2·3은 4단계 설계에서 손으로 계산한 값과 견준다 (docs/NOTES.md 4단계). */
 class ExamMatcherTest {
 
-    private static final Cert INFO_ENGINEER = new Cert("1320", "정보처리기사", "T", "기사", "정보기술");
-    private static final Cert REALTOR = new Cert("9630", "공인중개사", "S", "전문자격", null);
+    private static final Cert INFO_ENGINEER = new Cert("1320", "정보처리기사", "T", "기사", "정보통신", "정보기술");
+    private static final Cert REALTOR = new Cert("9630", "공인중개사", "S", "전문자격", null, null);
     private static final LocalDateTime FETCHED = LocalDateTime.of(2026, 1, 2, 9, 0);
 
     // ── 손으로 계산한 예 ─────────────────────────────
@@ -129,7 +129,7 @@ class ExamMatcherTest {
 
     @Test
     void 필기_없이_실기만_있는_0회도_다른_단계처럼_판정한다() {
-        StoredSchedules.CertSchedule electric = sample(new Cert("7780", "전기기능사", "T", "기능사", "전기·전자"),
+        StoredSchedules.CertSchedule electric = sample(new Cert("7780", "전기기능사", "T", "기능사", "전기.전자", "전기"),
                 "schedule-2026-T-7780.json", "T");
         ExamStage zero = electric.years().get(0).stages().stream().filter(s -> s.round() == 0).findFirst().orElseThrow();
         List<Match> matches = ExamMatcher.match(List.of(electric),

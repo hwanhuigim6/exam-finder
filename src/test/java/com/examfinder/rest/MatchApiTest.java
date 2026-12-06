@@ -28,7 +28,7 @@ class MatchApiTest {
 
     @Test
     void 예2를_JSON으로() {
-        Cert cert = new Cert("1320", "정보처리기사", "T", "기사", "정보기술");
+        Cert cert = new Cert("1320", "정보처리기사", "T", "기사", "정보통신", "정보기술");
         List<ExamStage> stages = ExamStages.from(Samples.rows("schedule-2026-T-1320.json"), "T");
         FetchState fetch = new FetchState("1320", 2026, FETCHED, stages.size(), FETCHED, null);
         List<StoredSchedules.CertSchedule> schedules = List.of(new StoredSchedules.CertSchedule(cert,

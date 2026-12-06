@@ -1,11 +1,14 @@
 package com.examfinder.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
+
+import com.examfinder.model.DateRange;
 
 class PeriodRulesTest {
 
@@ -67,6 +70,31 @@ class PeriodRulesTest {
         // 2028년은 윤년이다: 1월 1일–12월 31일 = 366일
         PeriodRules.check("일 년", "2028-01-01", "2028-12-31", TODAY);
         assertCode("PERIOD_TOO_LONG", "일 년 하루", "2028-01-01", "2029-01-01");
+    }
+
+    @Test
+    void 시험_찾기의_기간은_둘_다_비면_고르지_않은_것이고_하나만_있으면_거절한다() throws Exception {
+        assertNull(PeriodRules.optionalRange(null, null, TODAY));
+        assertNull(PeriodRules.optionalRange("", " ", TODAY));
+        assertEquals("DATE_REQUIRED", assertThrows(InvalidInputException.class,
+                () -> PeriodRules.optionalRange("2027-01-01", "", TODAY)).code());
+        assertEquals("DATE_REQUIRED", assertThrows(InvalidInputException.class,
+                () -> PeriodRules.optionalRange(null, "2027-01-01", TODAY)).code());
+    }
+
+    @Test
+    void 시험_찾기의_기간도_기간_추가와_같은_규칙으로_검사한다() throws Exception {
+        assertEquals(new DateRange(LocalDate.of(2026, 12, 21), LocalDate.of(2027, 2, 28)),
+                PeriodRules.optionalRange("2026-12-21", "2027-02-28", TODAY));
+        // 이미 시작한 기간(방학 중)도 끝나지 않았으면 찾을 수 있다
+        assertEquals(new DateRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)),
+                PeriodRules.optionalRange("2026-12-01", "2026-12-31", TODAY));
+        assertEquals("PERIOD_ENDED", assertThrows(InvalidInputException.class,
+                () -> PeriodRules.optionalRange("2026-11-01", "2026-12-04", TODAY)).code());
+        assertEquals("INVALID_DATE", assertThrows(InvalidInputException.class,
+                () -> PeriodRules.optionalRange("2027-02-30", "2027-03-01", TODAY)).code());
+        assertEquals("PERIOD_TOO_LONG", assertThrows(InvalidInputException.class,
+                () -> PeriodRules.optionalRange("2028-01-01", "2029-01-01", TODAY)).code());
     }
 
     private static void assertCode(String code, String name, String start, String end) {

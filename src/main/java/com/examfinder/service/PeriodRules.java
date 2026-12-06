@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 
+import com.examfinder.model.DateRange;
+
 /**
  * 비는 기간 입력 검사 (PLAN.md 8장 "입력 검증"). DB와 화면 없이 테스트할 수 있다.
  * 화면에서도 같은 검사를 하지만 서버에서 반드시 다시 한다.
@@ -26,6 +28,25 @@ public final class PeriodRules {
     public static Valid check(String rawName, String rawStart, String rawEnd, LocalDate today)
             throws InvalidInputException {
         String name = checkName(rawName);
+        DateRange range = checkRange(rawStart, rawEnd, today);
+        return new Valid(name, range.start(), range.end());
+    }
+
+    /**
+     * 시험 찾기의 주소(from, to)처럼 이름 없이 날짜만 받을 때. 둘 다 비었으면 기간을 고르지 않은 것이다.
+     *
+     * @return 둘 다 비었으면 null
+     */
+    public static DateRange optionalRange(String rawStart, String rawEnd, LocalDate today)
+            throws InvalidInputException {
+        if (isBlank(rawStart) && isBlank(rawEnd)) {
+            return null;
+        }
+        return checkRange(rawStart, rawEnd, today);
+    }
+
+    /** 기간 추가와 시험 찾기가 같은 날짜 규칙을 쓴다. 이미 시작했어도 끝나는 날이 오늘 이후면 받는다. */
+    private static DateRange checkRange(String rawStart, String rawEnd, LocalDate today) throws InvalidInputException {
         LocalDate start = parseDate(rawStart, "시작하는 날");
         LocalDate end = parseDate(rawEnd, "끝나는 날");
         if (end.isBefore(start)) {
@@ -37,7 +58,11 @@ public final class PeriodRules {
         if (days(start, end) > MAX_DAYS) {
             throw new InvalidInputException("PERIOD_TOO_LONG", "한 기간은 1년(366일)까지 넣을 수 있습니다. 나누어 넣어 주세요.");
         }
-        return new Valid(name, start, end);
+        return new DateRange(start, end);
+    }
+
+    private static boolean isBlank(String raw) {
+        return raw == null || raw.isBlank();
     }
 
     /** 시작일과 종료일을 모두 포함한 일수. 같은 날이면 1일. */

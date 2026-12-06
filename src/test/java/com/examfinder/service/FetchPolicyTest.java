@@ -43,10 +43,11 @@ class FetchPolicyTest {
     }
 
     @Test
-    void 다시_시도도_24시간_안에_성공한_것이_있으면_부르지_않는다() {
-        // 다시 시도 버튼을 여러 번 눌러 호출 한도를 쓰지 않게 한다
+    void 다시_시도는_24시간_안에_성공한_것이_있어도_부른다() {
+        // 새 일정 확인이 24시간 안에 다시 받다가 실패한 경우. 예전에는 FRESH라서 버튼을 눌러도 아무 일이 없었다 (12장 결정 5)
         FetchState okThenFailed = new FetchState("1320", 2026, NOW.minusHours(2), 6, NOW.minusMinutes(1), "UNAVAILABLE");
-        assertEquals(Decision.FRESH, FetchPolicy.decide(okThenFailed, NOW, Mode.RETRY));
+        assertEquals(Decision.FETCH, FetchPolicy.decide(okThenFailed, NOW, Mode.RETRY));
+        assertEquals(Decision.FETCH, FetchPolicy.decide(succeeded(NOW.minusMinutes(5)), NOW, Mode.RETRY));
     }
 
     @Test
@@ -59,6 +60,13 @@ class FetchPolicyTest {
     void 새_일정_확인은_언제_받았든_부른다() {
         assertEquals(Decision.FETCH, FetchPolicy.decide(succeeded(NOW.minusMinutes(5)), NOW, Mode.WATCHER));
         assertEquals(Decision.FETCH, FetchPolicy.decide(failed(NOW.minusMinutes(1)), NOW, Mode.WATCHER));
+    }
+
+    @Test
+    void 나눠_받기는_고른_것을_언제나_부른다() {
+        // 고르는 쪽(ScheduleDao.fillTargets)이 24시간 규칙을 이미 따졌다
+        assertEquals(Decision.FETCH, FetchPolicy.decide(succeeded(NOW.minusMinutes(5)), NOW, Mode.FILLER));
+        assertEquals(Decision.FETCH, FetchPolicy.decide(failed(NOW.minusMinutes(1)), NOW, Mode.FILLER));
     }
 
     private static FetchState succeeded(LocalDateTime at) {

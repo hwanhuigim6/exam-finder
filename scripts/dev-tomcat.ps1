@@ -13,13 +13,16 @@
     powershell -ExecutionPolicy Bypass -File scripts\dev-tomcat.ps1            # 8091 포트
     ... dev-tomcat.ps1 -ApiKeyMode None      # 인증키 없이 (교수님 PC처럼)
     ... dev-tomcat.ps1 -ApiKeyMode Invalid   # 일부러 틀린 키로 (받기 실패 화면 확인용)
+    ... dev-tomcat.ps1 -DbMode Unreachable   # DB에 닿지 않는 주소로 (DB 연결 실패 화면 확인용)
   끝낼 때는 Ctrl+C.
 #>
 param(
     [int]$Port = 8091,
     [string]$TomcatHome = 'C:\apache-tomcat-11.0.27',
     [ValidateSet('Normal', 'None', 'Invalid')]
-    [string]$ApiKeyMode = 'Normal'
+    [string]$ApiKeyMode = 'Normal',
+    [ValidateSet('Normal', 'Unreachable')]
+    [string]$DbMode = 'Normal'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -64,6 +67,8 @@ foreach ($name in $names) {
 # 시험용: 인증키를 빼거나 일부러 틀린 값으로 바꾼다. 이 창(Process)에만 적용되고 Windows 환경변수는 그대로다.
 if ($ApiKeyMode -eq 'None') { [Environment]::SetEnvironmentVariable('EXAM_API_KEY', $null, 'Process') }
 if ($ApiKeyMode -eq 'Invalid') { [Environment]::SetEnvironmentVariable('EXAM_API_KEY', 'invalid-key-for-test', 'Process') }
+# 시험용: DB 주소를 아무것도 듣지 않는 1번 포트로 바꾼다. 내 PC의 MySQL과 자료는 건드리지 않는다.
+if ($DbMode -eq 'Unreachable') { [Environment]::SetEnvironmentVariable('EXAM_DB_URL', 'jdbc:mysql://127.0.0.1:1/exam_finder', 'Process') }
 $state = foreach ($name in $names) {
     if ([Environment]::GetEnvironmentVariable($name, 'Process')) { "$name=설정됨" } else { "$name=없음" }
 }

@@ -69,7 +69,9 @@ $rows = foreach ($item in $doc.response.body.items.item) {
         Name     = $item.jmfldnm.Trim()
         QualgbCd = $item.qualgbcd
         Grade    = Get-Grade $item.jmfldnm.Trim() $item.qualgbcd $item.seriesnm.Trim()
-        Field    = $item.mdobligfldnm   # 전문자격은 공백 한 칸으로 온다 → NULL
+        # 큰 분야(대직무분야, 예: 건설)와 작은 분야(중직무분야, 예: 건축). 전문자격은 둘 다 공백 한 칸으로 온다 → NULL
+        FieldGroup = $item.obligfldnm
+        Field    = $item.mdobligfldnm
     }
 }
 if (-not $rows) { throw '받은 종목이 0개입니다.' }
@@ -81,14 +83,15 @@ $today = (Get-Date).ToString('yyyy-MM-dd')
 $lines = New-Object System.Collections.Generic.List[string]
 $lines.Add($startMark + ' scripts/make-cert-sql.ps1이 만든다. 이 사이는 직접 고치지 않는다.')
 $lines.Add("-- 받은 곳: 한국산업인력공단 국가자격 종목 목록 API · 받은 날: $today · $($rows.Count)종목")
-$lines.Add('INSERT INTO cert (jm_cd, name, qualgb_cd, grade, field) VALUES')
+$lines.Add('INSERT INTO cert (jm_cd, name, qualgb_cd, grade, field_group, field) VALUES')
 for ($i = 0; $i -lt $rows.Count; $i++) {
     $r = $rows[$i]
     $comma = if ($i -lt $rows.Count - 1) { ',' } else { '' }
-    $lines.Add("  ('$($r.JmCd)', $(ConvertTo-SqlText $r.Name), '$($r.QualgbCd)', $(ConvertTo-SqlText $r.Grade), $(ConvertTo-SqlText $r.Field))$comma")
+    $lines.Add("  ('$($r.JmCd)', $(ConvertTo-SqlText $r.Name), '$($r.QualgbCd)', $(ConvertTo-SqlText $r.Grade), $(ConvertTo-SqlText $r.FieldGroup), $(ConvertTo-SqlText $r.Field))$comma")
 }
 $lines.Add('AS new')
-$lines.Add('ON DUPLICATE KEY UPDATE name = new.name, qualgb_cd = new.qualgb_cd, grade = new.grade, field = new.field;')
+$lines.Add('ON DUPLICATE KEY UPDATE name = new.name, qualgb_cd = new.qualgb_cd, grade = new.grade,')
+$lines.Add('  field_group = new.field_group, field = new.field;')
 $lines.Add($endMark)
 $block = $lines -join "`n"
 
