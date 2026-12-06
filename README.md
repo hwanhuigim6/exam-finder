@@ -33,6 +33,9 @@ SQL 파일에 개발한 PC에서 받아 둔 실제 시험 일정이 들어 있�
 3. **DB 비밀번호 넣기** — `src/main/resources/app.properties`를 열고 `db.password=` 뒤에 MySQL 비밀번호를 적은 뒤 저장합니다.
    계정이 `root`가 아니면 `db.user=`도 고칩니다.
 4. **실행** — 프로젝트를 오른쪽 클릭 → Run As → Run on Server → Tomcat v11.0 Server → Finish.
+   이 워크스페이스에 Tomcat을 처음 만드는 것이면 Next에서 **Tomcat installation directory**를 고릅니다.
+   `bin`, `conf`, `lib`가 들어 있는 Tomcat 폴더(예: `C:\apache-tomcat-11.0.27`)를 고르고, 그 안의 `bin` 폴더를 고르지 않습니다.
+   Console에 Bootstrap을 찾을 수 없다는 오류가 나오면 아래 "실행이 안 될 때"를 봅니다.
    브라우저에서 `http://localhost:8080/exam-finder/`를 열면 첫 화면 "내 시험"이 나오고, 처음에는 할 일 두 가지(자격증 담기, 비는 기간 넣기)를 안내합니다.
    "시험 찾기"의 달력에서 시작하는 날과 끝나는 날을 누르면 그 기간에 시험이 있는 자격증이 나옵니다. 분야와 이름으로 더 좁힐 수 있습니다.
    [담기]를 누르면 그 기간도 "비는 기간"에 저장되고, "내 시험"을 열면 담은 자격증 중 그 기간과 겹치는 시험이 원서접수가 급한 순서로 나옵니다.
@@ -42,6 +45,15 @@ SQL 파일에 개발한 PC에서 받아 둔 실제 시험 일정이 들어 있�
    인증키가 없으면 두 자격증의 일정은 SQL 파일로 넣은 것이 보입니다.
 
 DB 연결에 문제가 있으면 화면 위쪽 빨간 상자에 원인과 고치는 방법이 나옵니다.
+
+### 실행이 안 될 때
+
+- **Console에 "기본 클래스 org.apache.catalina.startup.Bootstrap을(를) 찾거나 로드할 수 없습니다"** (영어로는 `Could not find or load main class org.apache.catalina.startup.Bootstrap`)
+  새 워크스페이스에서 Eclipse가 Tomcat 실행 설정에 Tomcat의 시작 파일을 넣지 않은 경우입니다 (Eclipse 2026-09와 Tomcat 11.0.27에서 겪음). 직접 넣으면 됩니다.
+  1. 아래쪽 Servers 탭에서 `Tomcat v11.0 Server at localhost`를 두 번 클릭 → 가운데 Overview의 **Open launch configuration**
+  2. **Classpath** 탭 → **User Entries**를 누른 뒤 **Add External JARs...** → Tomcat 폴더의 `bin`에서 `bootstrap.jar`와 `tomcat-juli.jar` 두 개를 고름
+  3. Apply → OK → 다시 Run on Server
+- **`app.properties`의 한글 주석이 깨져 보임** — 프로젝트 설정에 이 파일을 UTF-8로 열도록 적어 두었습니다. 그래도 깨지면 파일을 오른쪽 클릭 → Properties → Text file encoding을 Other: UTF-8로 바꿉니다. 실행에는 영향이 없습니다.
 
 ## 설정
 
