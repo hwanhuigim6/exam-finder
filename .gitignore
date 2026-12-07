@@ -12,3 +12,6 @@ dist/
 
 # 개발 도구 설정 (Claude Code 미리보기)
 .claude/
+
+# 보고서 표지의 학번·이름·GitHub 주소 (scripts/make-report.py가 읽는다). 개인정보라 올리지 않는다
+docs/report/*.local.json

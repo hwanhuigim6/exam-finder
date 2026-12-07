@@ -110,6 +110,11 @@ python scripts\make-report.py
 
 `docs\보고서 양식.docx`를 채워 구현보고서 초안 `dist\구현보고서.docx`를 만듭니다. 그림과 실제 응답은 `docs\report\`, 코드는 `src\`, 테스트 수는 `target\surefire-reports\`에서 읽으므로 먼저 `mvn package`를 실행합니다.
 Python 3 표준 라이브러리만 씁니다. 노란 【직접 작성】 칸은 직접 채웁니다. 한워드로 열려 있으면 저장하지 못하니 닫고 실행합니다.
+표지의 학번·이름·GitHub 주소는 개인정보라 저장소에 넣지 않았습니다. `docs\report\student.local.json`을 아래 모양으로 만들면 채워지고(이 파일은 git이 무시합니다), 없으면 노란 칸으로 남습니다.
+
+```json
+{"student": "학번 / 이름", "github": "https://github.com/아이디/저장소"}
+```
 
 ## REST API
 

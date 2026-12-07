@@ -9,7 +9,9 @@ docs/report/의 그림과 실제 응답, src/의 코드로 채워 dist/구현보
        python scripts/make-report.py
 
 - 표준 라이브러리만 쓴다. 이 PC에 python-docx가 없어서 docx(zip 안의 XML)를 문자열로 직접 고친다.
-- 결과는 dist/에 둔다. 7-3에서 학번과 이름을 넣으므로 저장소에 올리지 않는다 (.gitignore).
+- 표지의 학번·이름·GitHub 주소는 docs/report/student.local.json에서 읽는다. 개인정보라 저장소에 올리지 않으며
+  (.gitignore), 파일이 없으면 그 칸을 노란 칸으로 남긴다.
+- 결과에는 학번과 이름이 들어가므로 dist/에 두고 저장소에 올리지 않는다 (.gitignore).
 - 코드 조각은 실행할 때 src/에서 다시 읽는다. 코드를 고치면 이 스크립트만 다시 실행하면 된다.
 """
 import json
@@ -29,6 +31,7 @@ SQL_FILE = ROOT / 'sql' / 'exam_finder.sql'
 SUREFIRE = ROOT / 'target' / 'surefire-reports'
 SAMPLES = ROOT / 'src' / 'test' / 'resources' / 'samples'
 OUT = ROOT / 'dist' / '구현보고서.docx'
+STUDENT_FILE = REPORT_DIR / 'student.local.json'  # {"student": "학번 / 이름", "github": "주소"}
 
 # 양식: Letter 용지, 여백 0.5인치 → 본문 폭 7.5인치. 그림은 캡션과 함께 한 쪽에 들어가도록 높이를 제한한다.
 EMU_PER_INCH = 914400
@@ -137,6 +140,19 @@ def p_steps(items):
 def p_quote(text):
     """사용자가 실제로 쓴 프롬프트를 옮길 때. 글머리보다 한 단 들여 쓴다."""
     return para(rich(text), after=60, ind='<w:ind w:left="1080"/>')
+
+
+def p_prompt(lines):
+    """프롬프트 원문을 여러 줄 그대로 옮길 때. 설명 글과 구별되게 한 단 더 들이고 왼쪽에 세로줄을 긋는다."""
+    border = '<w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="A0AAB2"/></w:pBdr>'
+    out = []
+    for n, line in enumerate(lines):
+        before = 0 if n == 0 or line.startswith('- ') else 80  # 원문의 빈 줄 대신 문단 사이를 조금 띄운다
+        after = 120 if n == len(lines) - 1 else 30  # 원문이 끝난 곳을 다음 설명과 구별한다
+        # 줄마다 들여쓰기가 다르면 세로줄이 어긋나므로 모든 줄을 같은 위치에 둔다
+        out.append(f'<w:p><w:pPr>{border}<w:spacing w:before="{before}" w:after="{after}" w:line="228" w:lineRule="auto"/>'
+                   f'<w:ind w:left="1440"/></w:pPr>{rich(line, size=20)}</w:p>')
+    return out
 
 
 def p_caption(text):
@@ -488,6 +504,13 @@ def note_line(text, indent=0):
 
 # ── 실제 자료 읽기 ────────────────────────────────────────
 
+def student_info():
+    """표지의 학번·이름·GitHub 주소. 파일이 없어도 (저장소를 새로 내려받은 경우) 보고서는 만들어지게 빈 값을 돌려준다."""
+    if not STUDENT_FILE.exists():
+        return {}
+    return json.loads(STUDENT_FILE.read_text(encoding='utf-8'))
+
+
 def test_results():
     reports = sorted(SUREFIRE.glob('TEST-*.xml'))
     if not reports:
@@ -693,17 +716,18 @@ def fill(tpl, media):
     fetch_pairs, schedule_rows = sql_counts()
     sample_count = len(list(SAMPLES.glob('*.json')))
     t_info, t_features, t_env, t_structure, t_api, t_db, t_ai = tpl.tables()
+    student = student_info()
 
     # 기본 정보
     tpl.put(t_info, [fill_table(tpl.els[t_info], [
         None,
         [None, '틈새시험 (exam-finder) — 비는 기간에 볼 수 있는 국가자격 시험 찾기'],
-        [None, '[[학번 / 이름]]'],
+        [None, student.get('student', '[[학번 / 이름 (docs/report/student.local.json)]]')],
         [None, '관심 있는 자격증과 내가 비는 기간을 넣으면, 그 기간에 겹치는 시험과 원서접수 날짜를 보여 주는 웹 서비스'],
         [None, '2026-12-05 ~ 2026-12-20'],
         [None, '공공데이터포털 — 한국산업인력공단_국가자격 시험일정 조회 서비스 (`getQualExamSchdList`)'],
         [None, 'Java 25 / Tomcat 11.0.27 / Maven / MySQL 8.0.44'],
-        [None, '[[GitHub 저장소 주소 (저장소를 만들지 정한 뒤)]]'],
+        [None, student.get('github', '[[GitHub 주소 (docs/report/student.local.json)]]')],
     ], widths=[2400, 8400], size=BODY_SIZE)])
 
     # 1.1 개발 목적 및 배경: 질문 세 줄과 "작성 내용:"은 두고 "(여기에 작성)"을 채운다
@@ -711,7 +735,8 @@ def fill(tpl, media):
         p_body('**어떤 서비스인가.** 관심 있는 자격증을 담고 시간이 비는 기간(방학, 휴가 등)을 넣으면, 그 기간과 '
                '시험 기간이 겹치는 국가자격 시험과 원서접수 날짜를 한 화면에 보여 주는 웹 서비스다. 한국산업인력공단이 '
                '시행하는 국가자격 613종목(국가기술자격 513종목, 국가전문자격 100종목)을 다룬다.'),
-        p_body('**왜 만들었나.** [[이 주제를 고른 이유 (내 경험)]]'),
+        p_body('**왜 만들었나.** 자격증 시험을 준비할 때 어떤 자격증 시험이 언제 열리는지 찾고, 그 일정이 학교 시험 같은 '
+               '다른 일정과 겹치는지 계산하는 일이 번거로웠다. 이 과정을 간소화하고 싶었다.'),
         p_body('**어떤 문제를 해결하나.** 큐넷(자격시험 공식 사이트)의 일정표는 시험을 기준으로 정리되어 있어서, '
                '여러 자격증의 일정을 내가 비는 날짜와 견주려면 하나씩 직접 맞춰 봐야 한다. 틈새시험은 이것을 '
                '"비는 기간 → 그때 볼 수 있는 시험" 순서로 바꾼다. 예를 들어 겨울방학(2026.12.21–2027.2.28)을 고르면 '
@@ -1172,6 +1197,30 @@ def rest_log_lines(path):
     return out
 
 
+# 이 프로젝트 대화의 첫 지시 (2026-12-05). 원문 그대로이고, 지난 과제 폴더의 전체 경로만 줄였다.
+FIRST_PROMPT = [
+    '웹프로그래밍 기말 프로젝트를 시작한다. 먼저 `CLAUDE.md`(과제용 지침), `docs/ASSIGNMENT.md`(과제 원문), '
+    '`docs/보고서 양식.md`를 읽어줘. 사용자와는 한국어로만 대화한다.',
+    '지금 정해지지 않은 것: 주제, 만든 뒤에 쓸 사람과 상황, 사용 흐름, 마감, 배점.',
+    '**1. 이번 첫 답변: 질문까지만**',
+    '- 설계나 코드를 시작하지 말고, 주제를 정하는 데 필요한 것을 몇 가지만 물어봐줘(마감과 배점 포함).',
+    '- 답을 들은 뒤 주제 후보 3개를 추천해줘. 후보마다 쓸 수 있는 외부 API, 핵심 기능, 어려운 점, 마감까지 가능한지 '
+    '알려줘. 추천 하나와 이유도 말해줘.',
+    '**2. 사용자가 주제를 고른 뒤: `PLAN.md`만 작성(코드는 쓰지 않기)**',
+    '- 개발 환경과 코드 구조는 지난 과제 폴더 `…\\웹프로그래밍 과제`의 `README.md`, `pom.xml`, `src`를 읽고 맞추기. '
+    '그 폴더는 제출할 과제이므로 읽기만 하고 수정하지 않기',
+    '- 화면 목록, 테이블과 고유 키, 요청별 데이터 흐름',
+    '- 외부 Open API: 공식 문서에서 요청 변수, 응답 필드, 호출 한도, 데이터 갱신 주기 확인',
+    '- 우리 서비스의 REST API: 주소, GET/POST/PUT/DELETE, 요청과 응답 JSON',
+    '- 교수님 PC에서 압축파일과 SQL 파일만으로 실행하는 방법',
+    '- 보고서 양식의 각 항목을 어떤 화면과 코드로 채울지 표로 정리',
+    '- 마감부터 거꾸로 잡은 단계별 일정. 마지막 이틀은 보고서와 제출 점검용',
+    '- 첫 단계는 Eclipse에서 실행되고 화면, Servlet, MySQL, REST API를 한 번씩 거치는 가장 작은 기능',
+    '설계를 마치면 멈추고, 사용자가 정해야 할 핵심 결정 세 가지를 쉬운 말로 설명해줘. 구현은 사용자가 시작하라고 '
+    '말한 뒤에 한 단계씩 한다.',
+]
+
+
 def fill_ai(tpl, tests, test_total, tests_ran_on, sample_count):
     _, _, _, _, _, _, t_ai = tpl.tables()
     tpl.put(t_ai, [fill_table(tpl.els[t_ai], [
@@ -1179,11 +1228,7 @@ def fill_ai(tpl, tests, test_total, tests_ran_on, sample_count):
         ['Claude Code (Anthropic, 데스크톱 앱)',
          '주제 후보 비교, 설계 문서(`PLAN.md`) 작성, 실제 API 응답 확인, Java·JSP·SQL 코드와 테스트 작성, 오류 원인 찾기, '
          '보고서 그림과 이 초안 작성. 단계마다 설계를 먼저 보고 동의한 뒤 진행했다.'],
-        ['[[다른 AI 도구를 썼다면 이름]]', '[[활용 목적]]'],
-    ], widths=[3000, 7800])])
-
-    i_62 = tpl.find('6.2 AI 활용 사례')
-    tpl.put(i_62, [tpl.els[i_62], p_body('[[아래 세 사례와 프롬프트를 이대로 쓸지 확인 (프롬프트는 docs/NOTES.md에 적은 그대로 옮겼다)]]')])
+    ], widths=[3000, 7800])])  # 다른 AI 도구는 쓰지 않았다 (12.7 사용자 답). 양식의 빈 둘째 줄은 뺀다
 
     c1 = tpl.find('사례 1. 요구사항 분석 및 설계')
     c2 = tpl.find('사례 2. 코드 생성 및 API 연동')
@@ -1192,7 +1237,11 @@ def fill_ai(tpl, tests, test_total, tests_ran_on, sample_count):
     tpl.expect(c2 + 1, ['사용한 프롬프트:', 'AI가 생성한 코드:', '코드의 주요 동작 원리:'])
     tpl.expect(c3 + 1, ['발생한 오류:', 'AI에게 질문한 내용:', 'AI가 제안한 해결 방법:', '실제 해결 결과:'])
     tpl.put(c1 + 1, [tpl.labeled(c1 + 1, keep_next=True),
-                     p_quote('[[첫 설계 요청 원문 (다른 대화에서 옮겨 온다)]]'),
+                     p_quote('첫 설계 요청: 지난 과제를 하던 Claude Code 대화에 기말 과제 안내문을 붙여 넣고 “이게 기말과제인데, '
+                             '어떻게 새대화를 하면 될까?”라고 물었다. 그 대화의 AI가 과제 폴더를 만들고 새 대화에 보낼 첫 지시를 '
+                             '써 주었고, 내가 “네, 열어 줘”라고 하자 이 프로젝트의 대화가 아래 지시로 시작했다. 앞의 배경 설명은 '
+                             '빼고 지시 부분만 옮긴다 (폴더 경로는 줄임).'),
+                     *p_prompt(FIRST_PROMPT),
                      p_quote('주제 후보 3개를 받은 뒤: “자격시험 찾기로”'),
                      p_quote('설계와 API 확인(0단계)을 마친 뒤: “기사 시험 뿐만이 아니라, 국가 공안 자격증까지 다룰 수는 없을까? 또한, 지금 당장은 일정이 '
                              '나오지 않았으니 어쩔 수 없다고 하더라도, 일정이 나오면 바로 업데이트 될 수 있게는 못하나?”')])
@@ -1277,7 +1326,6 @@ def fill_ai(tpl, tests, test_total, tests_ran_on, sample_count):
                                             '발표일은 달라 화면에 "~일 수 있음"을 붙였다'],
             ['제출물만으로 실행 (2026-12-07)', '새 Eclipse 워크스페이스와 빈 DB에서 압축파일과 SQL 파일만으로 모든 화면과 API가 열렸다 '
                                                '(사례 3의 오류를 고친 뒤)'],
-            ['[[내가 직접 확인한 것]]', '[[결과]]'],
         ], [3800, 7000]),
         p_spacer(),
         p_subhead('④ 직접 수정하거나 개선한 내용'),
@@ -1286,7 +1334,6 @@ def fill_ai(tpl, tests, test_total, tests_ran_on, sample_count):
               '고르게 하고, 시험 찾기에서 기간을 고르고 바로 담을 수 있게 바꿨다.'),
         p_dot('“하루 호출 한도를 아끼는 것보다 정확한 정보를 제공하는 것이 중요해”라는 판단에 따라, 하루 700개까지 모든 종목을 나눠 받는 '
               '`ScheduleFiller`를 더해 담지 않은 자격증도 기간으로 거를 수 있게 했다.'),
-        p_dot('[[AI가 만든 코드를 직접 고친 부분이 있으면 보충]]'),
     ])
 
 
@@ -1314,9 +1361,24 @@ def fill_results(tpl, media, test_total):
         [('screen-home-mobile.png', 2.7), ('screen-periods-mobile.png', 2.7)],
         '그림 7-1. 휴대폰 화면 (폭 375px) — 왼쪽: 내 시험, 오른쪽: 비는 기간'))
 
-    for text in ('새롭게 학습한 기술', '개발 과정에서 가장 어려웠던 부분', 'AI를 활용하면서 느낀 점'):
+    # 7.2 소감: 사용자가 고르고 쓴 글 (12.7). 마지막 항목은 사용자의 문장을 뜻은 두고 다듬은 것이다.
+    reflections = {
+        '새롭게 학습한 기술':
+            'RESTful API를 직접 설계하고 만들었다. 한 주소(`/api/periods`)에서 GET·POST·PUT·DELETE로 조회·추가·수정·삭제를 '
+            '나누고, 결과를 상태 코드(201 만듦, 204 지움, 404 없음, 409 같은 날짜의 기간이 이미 있음)로 알리는 방법을 익혔다. '
+            '화면은 `fetch`로 이 API를 부른다. 또 서버가 켜져 있는 동안 스스로 도는 백그라운드 작업(하루 1번 새 일정 확인, '
+            '1시간마다 나눠 받기)과, 실제로 받은 API 응답을 입력으로 쓰는 JUnit 테스트를 만들었다.',
+        '개발 과정에서 가장 어려웠던 부분':
+            '외부 API가 주는 정보의 한계를 다루는 일이었다. 2027년 일정은 대부분 아직 나오지 않아 "겹치는 시험 없음"과 '
+            '"아직 일정 없음"을 구별해 보여 줘야 했다. 실기 원서접수 기간은 빈자리 추가접수까지 합쳐져 와서 큐넷과 달랐는데, '
+            'API 값은 고칠 수 없으므로 화면에 "~일 수 있음"을 붙이고 일정을 받은 시각을 함께 보여 주었다.',
+        'AI를 활용하면서 느낀 점':
+            'AI는 최선의 선택을 하지만, 그 선택은 어디까지나 사용자가 제공한 정보 안에서 이루어진다는 점을 깨달았다. '
+            'AI가 알지 못하는 외부의 정보를 사용자가 가져오면, 단순히 프롬프트를 입력하는 것보다 뛰어난 결과물을 만들 수 있다.',
+    }
+    for text, content in reflections.items():
         i = tpl.find(text)
-        tpl.put(i, [tpl.labeled(i, f'[[{text}]]', label=text + ':')])
+        tpl.put(i, [tpl.labeled(i, content, label=text + ':')])
 
 
 # ── 문서 만들기 ───────────────────────────────────────────
