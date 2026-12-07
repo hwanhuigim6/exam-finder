@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시스템 구성도</title>
+<!-- 보고서 2.2의 그림. 그림 파일은 이 페이지를 Edge로 찍어 만든다 (docs/NOTES.md 7단계) -->
+<style>
+  body { margin: 0; background: #fff; }
+  svg { display: block; font-family: "Malgun Gothic", sans-serif; }
+  .box { fill: #fff; stroke: #5b6b7a; stroke-width: 1.5; }
+  .app { fill: #f4f7fb; stroke: #2f4fb8; stroke-width: 2; }
+  .head { font-size: 16px; font-weight: 700; fill: #1b2733; }
+  .sub { font-size: 12.5px; fill: #3d4a57; }
+  .code { font-family: Consolas, monospace; font-size: 12px; fill: #2f4fb8; }
+  .label { font-size: 12px; fill: #5b6b7a; }
+  .arrow { stroke: #5b6b7a; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .both { stroke: #5b6b7a; stroke-width: 1.6; fill: none; marker-end: url(#a); marker-start: url(#b); }
+</style>
+</head>
+<body>
+<svg width="1000" height="640" viewBox="0 0 1000 640" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b7a"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#5b6b7a"/></marker>
+  </defs>
+
+  <!-- 브라우저 -->
+  <rect class="box" x="14" y="200" width="150" height="150" rx="10"/>
+  <text class="head" x="89" y="236" text-anchor="middle">브라우저</text>
+  <text class="sub" x="89" y="258" text-anchor="middle">PC · 휴대폰</text>
+  <text class="sub" x="89" y="290" text-anchor="middle">Bootstrap 5</text>
+  <text class="sub" x="89" y="310" text-anchor="middle">app.js (달력, fetch)</text>
+  <text class="sub" x="89" y="330" text-anchor="middle">쿠키 ef_id (방문자)</text>
+
+  <!-- 웹 앱 -->
+  <rect class="app" x="200" y="14" width="566" height="612" rx="12"/>
+  <text class="head" x="216" y="40">Tomcat 11 · exam-finder 웹 앱 (Java 25)</text>
+
+  <rect class="box" x="216" y="58" width="260" height="112" rx="8"/>
+  <text class="head" x="230" y="82">화면: Servlet + JSP</text>
+  <text class="label" x="230" y="102">web 패키지 → JSTL로 HTML 출력</text>
+  <text class="code" x="230" y="124">HomeServlet → home.jsp</text>
+  <text class="code" x="230" y="141">CertsServlet → certs.jsp</text>
+  <text class="code" x="230" y="158">CertServlet / PeriodsServlet</text>
+
+  <rect class="box" x="492" y="58" width="260" height="112" rx="8"/>
+  <text class="head" x="506" y="82">RESTful API (JSON)</text>
+  <text class="label" x="506" y="102">rest 패키지, Jackson으로 JSON</text>
+  <text class="code" x="506" y="124">/api/periods  GET·POST·PUT·DELETE</text>
+  <text class="code" x="506" y="141">/api/goals    GET·POST·DELETE</text>
+  <text class="code" x="506" y="158">/api/certs GET·POST  /api/matches GET</text>
+
+  <rect class="box" x="216" y="206" width="536" height="104" rx="8"/>
+  <text class="head" x="230" y="230">핵심 규칙: Service (service 패키지)</text>
+  <text class="code" x="230" y="254">ExamMatcher 겹침 판정 · RegistrationStatus 접수 상태 · ExamFinder 시험 찾기</text>
+  <text class="code" x="230" y="273">PeriodService · GoalService · CertService · MatchService</text>
+  <text class="code" x="230" y="292">ScheduleService 일정 받기·저장 · FetchPolicy 24시간 규칙</text>
+
+  <rect class="box" x="216" y="346" width="260" height="104" rx="8"/>
+  <text class="head" x="230" y="370">저장: DAO (JDBC)</text>
+  <text class="label" x="230" y="390">dao 패키지, PreparedStatement</text>
+  <text class="code" x="230" y="412">CertDao · GoalDao · PeriodDao</text>
+  <text class="code" x="230" y="430">ScheduleDao · WatchDao</text>
+
+  <rect class="box" x="492" y="346" width="260" height="104" rx="8"/>
+  <text class="head" x="506" y="370">외부 연결: external</text>
+  <text class="code" x="506" y="394">QualExamClient</text>
+  <text class="label" x="506" y="412">HttpClient로 요청, 인증키 가림</text>
+  <text class="code" x="506" y="432">QualExamParser</text>
+  <text class="label" x="620" y="432">JSON → ExamSchedule</text>
+
+  <rect class="box" x="216" y="486" width="536" height="124" rx="8"/>
+  <text class="head" x="230" y="510">백그라운드 작업 (StartupListener가 켬, 인증키가 있을 때만)</text>
+  <text class="code" x="230" y="534">ScheduleWatcher</text>
+  <text class="sub" x="360" y="534">하루 1번 연도별 전체 건수 확인, 바뀌었으면 담긴 자격증을 새로 받음</text>
+  <text class="code" x="230" y="556">ScheduleFiller</text>
+  <text class="sub" x="360" y="556">1시간마다 100개씩, 하루 700개까지 모든 종목을 나눠 받음</text>
+  <text class="code" x="230" y="588">AppConfig</text>
+  <text class="sub" x="360" y="588">DB 접속 정보와 인증키를 환경변수나 app.properties에서 읽음</text>
+
+  <!-- MySQL -->
+  <rect class="box" x="800" y="318" width="186" height="160" rx="10"/>
+  <text class="head" x="893" y="346" text-anchor="middle">MySQL 8</text>
+  <text class="sub" x="893" y="366" text-anchor="middle">DB exam_finder</text>
+  <text class="code" x="893" y="392" text-anchor="middle">cert · goal</text>
+  <text class="code" x="893" y="410" text-anchor="middle">free_period</text>
+  <text class="code" x="893" y="428" text-anchor="middle">exam_fetch</text>
+  <text class="code" x="893" y="446" text-anchor="middle">exam_schedule</text>
+  <text class="code" x="893" y="464" text-anchor="middle">schedule_watch</text>
+
+  <!-- 외부 API -->
+  <rect class="box" x="800" y="58" width="186" height="190" rx="10"/>
+  <text class="head" x="893" y="86" text-anchor="middle">공공데이터포털</text>
+  <text class="sub" x="893" y="108" text-anchor="middle">한국산업인력공단</text>
+  <text class="sub" x="893" y="126" text-anchor="middle">국가자격 시험일정</text>
+  <text class="sub" x="893" y="144" text-anchor="middle">조회 서비스</text>
+  <text class="code" x="893" y="172" text-anchor="middle">getQualExamSchdList</text>
+  <text class="sub" x="893" y="198" text-anchor="middle">JSON 응답</text>
+  <text class="sub" x="893" y="218" text-anchor="middle">인증키 serviceKey</text>
+
+  <!-- 화살표 -->
+  <!-- 브라우저 ↔ 화면: 페이지 요청과 HTML -->
+  <path class="both" d="M164,236 L176,236 L176,114 L214,114"/>
+  <text class="label" x="166" y="106">HTML</text>
+  <!-- 브라우저 ↔ REST API: app.js의 fetch와 JSON (가운데 틈으로 지나간다) -->
+  <path class="both" d="M164,320 L190,320 L190,188 L600,188 L600,172"/>
+  <text class="label" x="420" y="183">fetch · JSON</text>
+  <!-- 위에서 아래로 부름 -->
+  <path class="arrow" d="M346,170 L346,204"/>
+  <path class="arrow" d="M680,170 L680,204"/>
+  <path class="arrow" d="M346,310 L346,344"/>
+  <path class="arrow" d="M622,310 L622,344"/>
+  <!-- 백그라운드 → Service (DAO와 external 사이의 틈) -->
+  <path class="arrow" d="M484,486 L484,312"/>
+  <!-- DAO ↔ MySQL (가운데 줄과 아래 줄 사이의 틈) -->
+  <path class="both" d="M420,450 L420,468 L780,468 L780,430 L798,430"/>
+  <text class="label" x="640" y="463">JDBC · SQL</text>
+  <!-- external ↔ 공공데이터포털 -->
+  <path class="both" d="M752,380 L776,380 L776,170 L798,170"/>
+  <text class="label" x="786" y="288">HTTPS GET</text>
+</svg>
+</body>
+</html>

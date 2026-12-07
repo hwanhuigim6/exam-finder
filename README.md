@@ -104,6 +104,13 @@ powershell -ExecutionPolicy Bypass -File scripts\make-schedule-sql.ps1
 내 PC의 DB에 받아 둔 시험 일정(받기에 성공한 것만)을 `sql\exam_finder.sql` 맨 아래 일정 데이터 부분에 새로 씁니다. DB는 읽기만 합니다.
 DB 주소와 계정은 위 표의 환경변수에서 읽습니다. 서버가 모든 자격증의 일정을 다 받는 데 이틀쯤 걸리므로, 제출 직전에 다시 실행합니다.
 
+```powershell
+python scripts\make-report.py
+```
+
+`docs\보고서 양식.docx`를 채워 구현보고서 초안 `dist\구현보고서.docx`를 만듭니다. 그림과 실제 응답은 `docs\report\`, 코드는 `src\`, 테스트 수는 `target\surefire-reports\`에서 읽으므로 먼저 `mvn package`를 실행합니다.
+Python 3 표준 라이브러리만 씁니다. 노란 【직접 작성】 칸은 직접 채웁니다. 한워드로 열려 있으면 저장하지 못하니 닫고 실행합니다.
+
 ## REST API
 
 | 요청 | 하는 일 | 성공 |

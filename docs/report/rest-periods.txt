@@ -1,0 +1,29 @@
+> POST /exam-finder/api/periods
+> {"name": "설 연휴", "startDate": "2027-02-06", "endDate": "2027-02-09"}
+< 201  Location: /exam-finder/api/periods/5
+< {"id": 5, "name": "설 연휴", "startDate": "2027-02-06", "endDate": "2027-02-09"}
+
+> GET /exam-finder/api/periods/5
+< 200
+< {"id": 5, "name": "설 연휴", "startDate": "2027-02-06", "endDate": "2027-02-09"}
+
+> PUT /exam-finder/api/periods/5
+> {"name": "설 연휴", "startDate": "2027-02-05", "endDate": "2027-02-10"}
+< 200
+< {"id": 5, "name": "설 연휴", "startDate": "2027-02-05", "endDate": "2027-02-10"}
+
+> DELETE /exam-finder/api/periods/5
+< 204
+
+> GET /exam-finder/api/periods/5
+< 404
+< {"error": {"code": "NOT_FOUND", "message": "없는 주소입니다."}}
+
+> POST /exam-finder/api/periods
+> {"name": "거꾸로 넣은 기간", "startDate": "2027-03-10", "endDate": "2027-03-01"}
+< 400
+< {"error": {"code": "INVALID_PERIOD", "message": "끝나는 날이 시작하는 날보다 빠릅니다."}}
+
+> GET /exam-finder/api/periods
+< 200
+< {"items": [{"id": 3, "name": "겨울방학", "startDate": "2026-12-21", "endDate": "2027-02-28"}, {"id": 4, "name": "여름방학", "startDate": "2027-06-21", "endDate": "2027-08-31"}]}

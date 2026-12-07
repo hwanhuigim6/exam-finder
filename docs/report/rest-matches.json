@@ -1,0 +1,155 @@
+{
+  "today": "2026-12-07",
+  "items": [
+    {
+      "jmCd": "7892",
+      "certName": "제과기능사",
+      "year": 2026,
+      "round": 41,
+      "stage": "필기",
+      "practical": false,
+      "examStart": "2026-12-21",
+      "examEnd": "2026-12-23",
+      "overlap": {
+        "type": "FULL",
+        "days": 3,
+        "parts": [
+          {
+            "start": "2026-12-21",
+            "end": "2026-12-23",
+            "days": 3,
+            "periods": [
+              "겨울방학"
+            ]
+          }
+        ]
+      },
+      "registration": {
+        "status": "UPCOMING",
+        "date": "2026-12-15",
+        "merged": false,
+        "ranges": [
+          {
+            "start": "2026-12-15",
+            "end": "2026-12-16"
+          }
+        ]
+      },
+      "fetchedAt": "2026-12-07T07:51:19"
+    },
+    {
+      "jmCd": "7875",
+      "certName": "지게차운전기능사",
+      "year": 2026,
+      "round": 41,
+      "stage": "필기",
+      "practical": false,
+      "examStart": "2026-12-21",
+      "examEnd": "2026-12-23",
+      "overlap": {
+        "type": "FULL",
+        "days": 3,
+        "parts": [
+          {
+            "start": "2026-12-21",
+            "end": "2026-12-23",
+            "days": 3,
+            "periods": [
+              "겨울방학"
+            ]
+          }
+        ]
+      },
+      "registration": {
+        "status": "UPCOMING",
+        "date": "2026-12-15",
+        "merged": false,
+        "ranges": [
+          {
+            "start": "2026-12-15",
+            "end": "2026-12-16"
+          }
+        ]
+      },
+      "fetchedAt": "2026-12-06T09:37:38"
+    },
+    {
+      "jmCd": "7910",
+      "certName": "한식조리기능사",
+      "year": 2026,
+      "round": 41,
+      "stage": "필기",
+      "practical": false,
+      "examStart": "2026-12-21",
+      "examEnd": "2026-12-23",
+      "overlap": {
+        "type": "FULL",
+        "days": 3,
+        "parts": [
+          {
+            "start": "2026-12-21",
+            "end": "2026-12-23",
+            "days": 3,
+            "periods": [
+              "겨울방학"
+            ]
+          }
+        ]
+      },
+      "registration": {
+        "status": "UPCOMING",
+        "date": "2026-12-15",
+        "merged": false,
+        "ranges": [
+          {
+            "start": "2026-12-15",
+            "end": "2026-12-16"
+          }
+        ]
+      },
+      "fetchedAt": "2026-12-07T07:51:17"
+    }
+  ],
+  "schedules": [
+    {
+      "jmCd": "1320",
+      "year": 2026,
+      "state": "ok"
+    },
+    {
+      "jmCd": "1320",
+      "year": 2027,
+      "state": "not-announced"
+    },
+    {
+      "jmCd": "7875",
+      "year": 2026,
+      "state": "ok"
+    },
+    {
+      "jmCd": "7875",
+      "year": 2027,
+      "state": "not-announced"
+    },
+    {
+      "jmCd": "7910",
+      "year": 2026,
+      "state": "ok"
+    },
+    {
+      "jmCd": "7910",
+      "year": 2027,
+      "state": "not-announced"
+    },
+    {
+      "jmCd": "7892",
+      "year": 2026,
+      "state": "ok"
+    },
+    {
+      "jmCd": "7892",
+      "year": 2027,
+      "state": "not-announced"
+    }
+  ]
+}

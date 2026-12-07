@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ERD</title>
+<!-- 보고서 4.1의 그림. sql/exam_finder.sql의 CREATE TABLE과 같게 그린다. 그림 파일은 이 페이지를 Edge로 찍어 만든다 -->
+<style>
+  body { margin: 0; background: #fff; font-family: "Malgun Gothic", sans-serif; }
+  .canvas { position: relative; width: 1060px; height: 580px; }
+  .t { position: absolute; width: 300px; border: 1.5px solid #2f4fb8; border-radius: 8px; background: #fff; overflow: hidden; }
+  .t h3 { margin: 0; padding: 7px 12px; background: #2f4fb8; color: #fff; font-size: 15px; display: flex; justify-content: space-between; }
+  .t h3 small { font-weight: 400; font-size: 12px; opacity: .9; }
+  .t table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .t td { padding: 3px 10px; border-top: 1px solid #e3e8ef; white-space: nowrap; }
+  .t td.k { width: 46px; font-weight: 700; color: #b35900; font-size: 11px; }
+  .t td.n { font-family: Consolas, monospace; color: #1b2733; }
+  .t td.ty { font-family: Consolas, monospace; color: #7a8794; text-align: right; }
+  .t tr.pk td.n { font-weight: 700; }
+  svg { position: absolute; left: 0; top: 0; }
+  .rel { stroke: #5b6b7a; stroke-width: 1.6; fill: none; }
+  .soft { stroke: #9aa7b4; stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; }
+  .card { font-size: 13px; font-weight: 700; fill: #5b6b7a; }
+  .note { position: absolute; left: 20px; top: 528px; font-size: 12.5px; color: #3d4a57; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <svg width="1060" height="580">
+    <!-- goal.jm_cd → cert.jm_cd -->
+    <path class="rel" d="M320,87 L335,87 L335,65 L350,65"/>
+    <text class="card" x="323" y="102">N</text><text class="card" x="338" y="58">1</text>
+    <!-- cert.jm_cd → exam_fetch.jm_cd -->
+    <path class="rel" d="M650,65 L680,65"/>
+    <text class="card" x="654" y="58">1</text><text class="card" x="668" y="58">N</text>
+    <!-- exam_fetch (jm_cd, impl_year) → exam_schedule -->
+    <path class="rel" d="M830,190 L830,236"/>
+    <text class="card" x="836" y="204">1</text><text class="card" x="836" y="232">N</text>
+    <!-- 같은 방문자 (외래 키 아님) -->
+    <path class="soft" d="M60,128 L60,318"/>
+  </svg>
+
+  <div class="t" style="left:20px; top:20px">
+    <h3>goal <small>방문자가 담은 자격증</small></h3>
+    <table>
+      <tr class="pk"><td class="k">PK</td><td class="n">owner_id</td><td class="ty">CHAR(32)</td></tr>
+      <tr class="pk"><td class="k">PK, FK</td><td class="n">jm_cd</td><td class="ty">CHAR(4)</td></tr>
+      <tr><td class="k"></td><td class="n">added_at</td><td class="ty">DATETIME</td></tr>
+    </table>
+  </div>
+
+  <div class="t" style="left:350px; top:20px">
+    <h3>cert <small>국가자격 종목 613개</small></h3>
+    <table>
+      <tr class="pk"><td class="k">PK</td><td class="n">jm_cd</td><td class="ty">CHAR(4)</td></tr>
+      <tr><td class="k"></td><td class="n">name</td><td class="ty">VARCHAR(40)</td></tr>
+      <tr><td class="k"></td><td class="n">qualgb_cd</td><td class="ty">CHAR(1)</td></tr>
+      <tr><td class="k"></td><td class="n">grade</td><td class="ty">VARCHAR(10)</td></tr>
+      <tr><td class="k"></td><td class="n">field_group</td><td class="ty">VARCHAR(30)</td></tr>
+      <tr><td class="k"></td><td class="n">field</td><td class="ty">VARCHAR(30)</td></tr>
+    </table>
+  </div>
+
+  <div class="t" style="left:680px; top:20px">
+    <h3>exam_fetch <small>종목·연도별 받기 기록</small></h3>
+    <table>
+      <tr class="pk"><td class="k">PK, FK</td><td class="n">jm_cd</td><td class="ty">CHAR(4)</td></tr>
+      <tr class="pk"><td class="k">PK</td><td class="n">impl_year</td><td class="ty">SMALLINT</td></tr>
+      <tr><td class="k"></td><td class="n">succeeded_at</td><td class="ty">DATETIME</td></tr>
+      <tr><td class="k"></td><td class="n">row_count</td><td class="ty">INT</td></tr>
+      <tr><td class="k"></td><td class="n">last_attempt_at</td><td class="ty">DATETIME</td></tr>
+      <tr><td class="k"></td><td class="n">last_error</td><td class="ty">VARCHAR(30)</td></tr>
+    </table>
+  </div>
+
+  <div class="t" style="left:20px; top:320px">
+    <h3>free_period <small>방문자별 비는 기간</small></h3>
+    <table>
+      <tr class="pk"><td class="k">PK</td><td class="n">period_id</td><td class="ty">INT AUTO_INC</td></tr>
+      <tr><td class="k">UK</td><td class="n">owner_id</td><td class="ty">CHAR(32)</td></tr>
+      <tr><td class="k"></td><td class="n">name</td><td class="ty">VARCHAR(30)</td></tr>
+      <tr><td class="k">UK</td><td class="n">start_date</td><td class="ty">DATE</td></tr>
+      <tr><td class="k">UK</td><td class="n">end_date</td><td class="ty">DATE</td></tr>
+      <tr><td class="k"></td><td class="n">created_at</td><td class="ty">DATETIME</td></tr>
+    </table>
+  </div>
+
+  <div class="t" style="left:350px; top:320px">
+    <h3>schedule_watch <small>하루 1번 확인 기록</small></h3>
+    <table>
+      <tr class="pk"><td class="k">PK</td><td class="n">qualgb_cd</td><td class="ty">CHAR(1)</td></tr>
+      <tr class="pk"><td class="k">PK</td><td class="n">impl_year</td><td class="ty">SMALLINT</td></tr>
+      <tr><td class="k"></td><td class="n">total_count</td><td class="ty">INT</td></tr>
+      <tr><td class="k"></td><td class="n">checked_at</td><td class="ty">DATETIME</td></tr>
+      <tr><td class="k"></td><td class="n">last_attempt_at</td><td class="ty">DATETIME</td></tr>
+      <tr><td class="k"></td><td class="n">last_error</td><td class="ty">VARCHAR(30)</td></tr>
+    </table>
+  </div>
+
+  <div class="t" style="left:680px; top:236px; width:360px">
+    <h3>exam_schedule <small>API에서 받은 일정 행</small></h3>
+    <table>
+      <tr class="pk"><td class="k">PK, FK</td><td class="n">jm_cd</td><td class="ty">CHAR(4)</td></tr>
+      <tr class="pk"><td class="k">PK, FK</td><td class="n">impl_year</td><td class="ty">SMALLINT</td></tr>
+      <tr class="pk"><td class="k">PK</td><td class="n">row_no</td><td class="ty">SMALLINT</td></tr>
+      <tr><td class="k"></td><td class="n">impl_seq</td><td class="ty">SMALLINT</td></tr>
+      <tr><td class="k"></td><td class="n">description</td><td class="ty">VARCHAR(100)</td></tr>
+      <tr><td class="k"></td><td class="n">doc_reg_start / end</td><td class="ty">DATE</td></tr>
+      <tr><td class="k"></td><td class="n">doc_exam_start / end</td><td class="ty">DATE</td></tr>
+      <tr><td class="k"></td><td class="n">doc_pass</td><td class="ty">DATE</td></tr>
+      <tr><td class="k"></td><td class="n">prac_reg_start / end</td><td class="ty">DATE</td></tr>
+      <tr><td class="k"></td><td class="n">prac_exam_start / end</td><td class="ty">DATE</td></tr>
+      <tr><td class="k"></td><td class="n">prac_pass</td><td class="ty">DATE</td></tr>
+    </table>
+  </div>
+
+  <div class="note">
+    PK 기본 키 · FK 외래 키 · UK 고유 키(owner_id, start_date, end_date를 묶어 같은 기간을 두 번 넣지 못하게 함) · 1–N 관계 · exam_schedule의 날짜 칸은 시작·끝을 한 줄에 묶어 적음<br>
+    점선: goal과 free_period는 같은 방문자의 쿠키 ID(owner_id)로 묶이지만, 방문자 테이블이 없어 외래 키로 잇지 않는다.
+  </div>
+</div>
+</body>
+</html>
