@@ -20,6 +20,7 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -36,6 +37,22 @@ STUDENT_FILE = REPORT_DIR / 'student.local.json'  # {"student": "학번 / 이름
 # 양식: Letter 용지, 여백 0.5인치 → 본문 폭 7.5인치. 그림은 캡션과 함께 한 쪽에 들어가도록 높이를 제한한다.
 EMU_PER_INCH = 914400
 MAX_IMAGE_HEIGHT_IN = 8.3
+
+# 화면 그림에서 위쪽 몇 줄(2배 해상도 픽셀)까지만 넣을지 (7-4, 12.7). 거의 한 쪽을 차지하던 그림이 앞 쪽 남은 자리에
+# 들어가지 못해 아래쪽이 크게 비었다. 모든 화면에 똑같이 붙는 사이트 안내(footer)와 그 위 빈 바탕을 뺀다.
+# 숫자는 각 그림에서 footer 윗선 위로 이어진 빈 바탕이 시작하는 줄 + 24줄(여백)이다. 그림을 다시 찍으면 다시 정한다.
+# 시험 찾기와 휴대폰 화면은 찍을 때 이미 footer가 없다.
+KEEP_TOP_ROWS = {
+    'screen-first-visit.png': 1586,  # 1790줄 중. 1562줄부터 빈 바탕, 1600줄이 footer 윗선
+    'screen-home.png': 2291,     # 2556줄 중. 2267줄부터 빈 바탕, 2366줄이 footer 윗선
+    'screen-periods.png': 2059,  # 2328줄 중. 2035줄부터 빈 바탕, 2138줄이 footer 윗선
+    # 자격증 일정표는 세로로 길어 높이 제한에 걸려 글씨가 4.5pt까지 작아졌다. 한 줄 일정표와 회차 카드 세 개(2회 필기까지)만
+    # 남기고 폭을 넓힌다. 1609–1620줄이 2회 필기 카드와 2회 실기 카드 사이의 빈 바탕이다.
+    'screen-cert.png': 1620,     # 3102줄 중
+    # 휴대폰 화면(그림 7-1)은 좁은 화면에서 넘치지 않는 것만 보이면 되므로 위쪽만 둔다. 7.1 글 뒤 남은 자리에 들어가게.
+    'screen-home-mobile.png': 1450,     # 2100줄 중. 첫 카드와 둘째 카드 사이(1439–1456줄 빈 바탕)
+    'screen-periods-mobile.png': 1400,  # 2100줄 중. 이름 입력칸과 "시작하는 날" 사이의 흰 여백
+}
 
 # ── 글자 모양 ─────────────────────────────────────────────
 
@@ -155,6 +172,15 @@ def p_prompt(lines):
     return out
 
 
+def page_break_before(xml):
+    """양식의 문단을 새 쪽에서 시작하게 한다. pPr 안의 정해진 순서(pStyle, keepNext, keepLines 다음)에 넣는다."""
+    out, n = re.subn(r'(<w:pPr>(?:<w:pStyle [^>]*/>)?(?:<w:keepNext/>)?(?:<w:keepLines/>)?)', r'\1<w:pageBreakBefore/>',
+                     xml, count=1)
+    if n != 1:
+        raise SystemExit('쪽 나눔을 넣을 문단 속성(w:pPr)을 찾지 못함')
+    return out
+
+
 def p_caption(text):
     return para(run(text, color='4D5A63', size=19), after=200, jc='center')
 
@@ -193,6 +219,31 @@ def png_size(data):
     return struct.unpack('>II', data[16:24])
 
 
+def png_chunk(kind, body):
+    return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body))
+
+
+def png_keep_top(data, rows, name):
+    """PNG의 위쪽 rows줄만 남긴다. docs/report/의 원본은 그대로 두고 보고서에 넣는 사본만 자른다.
+    PNG의 줄마다 붙는 필터는 윗줄만 참고하므로, 압축을 풀어 앞부분만 다시 압축하면 그림을 다시 그리지 않아도 된다.
+    (그래서 위쪽은 이 방법으로 자를 수 없다. 아래쪽만 자른다.)"""
+    pos, chunks = 8, []
+    while pos < len(data):
+        length = struct.unpack('>I', data[pos:pos + 4])[0]
+        chunks.append((data[pos + 4:pos + 8], data[pos + 8:pos + 8 + length]))
+        pos += 12 + length
+    width, height, depth, color, _, _, interlace = struct.unpack('>IIBBBBB', chunks[0][1])
+    if depth != 8 or color not in (2, 6) or interlace:
+        raise SystemExit(f'{name}: 자를 수 없는 PNG 형식 (8비트 RGB/RGBA, 비월 주사 없음만 됨)')
+    if not 0 < rows < height:
+        raise SystemExit(f'{name}: 남길 줄 수 {rows}가 그림 높이 {height}를 벗어남. 그림을 다시 찍었으면 자를 위치도 다시 정한다.')
+    row_bytes = 1 + width * (3 if color == 2 else 4)  # 앞의 1바이트는 필터 종류
+    pixels = zlib.decompress(b''.join(body for kind, body in chunks if kind == b'IDAT'))[:rows * row_bytes]
+    others = [png_chunk(kind, body) for kind, body in chunks[1:] if kind not in (b'IDAT', b'IEND')]
+    return (data[:8] + png_chunk(b'IHDR', struct.pack('>IIBBBBB', width, rows, depth, color, 0, 0, 0))
+            + b''.join(others) + png_chunk(b'IDAT', zlib.compress(pixels, 9)) + png_chunk(b'IEND', b''))
+
+
 def drawing(rid, pic_id, name, cx, cy, descr):
     # a:blip에 cstate="none"을 붙이면 한워드 2024가 그림을 아주 낮은 해상도로 보여 준다 (12.7 확인). 붙이지 않는다.
     return (
@@ -214,10 +265,13 @@ class Media:
         self.files = []  # (zip 안 경로, 바이트, rId)
 
     def figure(self, items, caption):
-        """items: [(docs/report/의 파일 이름, 폭 인치)]. 둘이면 나란히 둔다."""
+        """items: [(docs/report/의 파일 이름, 폭 인치)]. 둘이면 나란히 둔다.
+        파일 이름이 KEEP_TOP_ROWS에 있으면 그 줄 수까지만 넣는다."""
         runs = []
         for k, (name, width_in) in enumerate(items):
             data = (REPORT_DIR / name).read_bytes()
+            if name in KEEP_TOP_ROWS:
+                data = png_keep_top(data, KEEP_TOP_ROWS[name], name)
             w, h = png_size(data)
             height_in = width_in * h / w
             if height_in > MAX_IMAGE_HEIGHT_IN:
@@ -744,7 +798,9 @@ def fill(tpl, media):
                '"일부 겹침"과 원서접수가 시작되기까지 남은 날을 알려 준다.'),
     ])
 
-    # 1.2 주요 기능
+    # 1.2 주요 기능. 한워드에서 1쪽 끝에 제목과 표의 첫 줄만 남아 새 쪽에서 시작한다 (7-4, 12.7). Word는 원래 2쪽에서 시작한다.
+    i_12 = tpl.find('1.2 서비스 주요 기능')
+    tpl.put(i_12, [page_break_before(tpl.els[i_12])])
     tpl.put(t_features, [fill_table(tpl.els[t_features], [
         None,
         [None, '내 시험 (겹치는 시험)',
@@ -800,8 +856,8 @@ def fill(tpl, media):
 
     # 2.2 시스템 구성도
     tpl.drop(tpl.find('브라우저, JSP/Servlet', prefix=True))
-    tpl.put(tpl.find('[시스템 구성도 삽입]'), media.figure(
-        [('diagram-system.png', 7.5)], '그림 2-1. 시스템 구성도') + [
+    # 설명을 그림 앞에 둔다 (7-4, 12.7). 그림 뒤에 두면 2.1 표 아래가 반쯤 빈 채로 그림이 다음 쪽으로 넘어갔다.
+    tpl.put(tpl.find('[시스템 구성도 삽입]'), [
         p_dot('화면은 두 가지 방식으로 만든다. 페이지를 열면 Servlet이 Service에서 결과를 받아 JSP(JSTL)로 HTML을 만든다. '
               '담기, 기간 추가·고치기·지우기처럼 페이지 안에서 바뀌는 동작은 `app.js`가 `fetch`로 RESTful API를 부르고 JSON을 받는다.'),
         p_dot('외부 API는 일정을 받아 저장할 때만 부른다. 화면은 언제나 MySQL에 저장된 일정을 읽으므로, API가 느리거나 멈춰도 '
@@ -812,7 +868,7 @@ def fill(tpl, media):
         p_dot(f'DB 비밀번호와 API 인증키는 `AppConfig`가 환경변수나 저장소에 올리지 않는 `app.properties`에서 읽는다. 제출하는 '
               f'파일에는 들어 있지 않다. 인증키가 없으면 백그라운드 작업을 켜지 않고, SQL 파일에 넣어 둔 일정(자격증·연도 '
               f'{fetch_pairs:,}개, {schedule_rows:,}행)으로 화면을 보여 준다.'),
-    ])
+    ] + media.figure([('diagram-system.png', 7.5)], '그림 2-1. 시스템 구성도'))
 
     # 2.3 프로젝트 구조
     tpl.drop(tpl.find('주요 패키지 및 클래스의 역할을 설명한다.'))
@@ -1038,12 +1094,13 @@ def fill_features(tpl, media, tests):
         p_dot('로그의 인증키는 `QualExamClient`가 가린 그대로 `****`이다.'),
     ])
     tpl.put(tpl.find('[실행 화면 캡처]', after=f1), media.figure(
-        [('screen-cert.png', 6.0)], '그림 5-1. 자격증 일정표 (정보처리기사) — 받은 일정을 1–12월 한 줄 일정표와 회차별 카드로 보여 준다') + [
+        [('screen-cert.png', 6.5)],
+        '그림 5-1. 자격증 일정표 (정보처리기사, 화면 위쪽) — 받은 일정을 1–12월 한 줄 일정표와 회차별 카드로 보여 준다') + [
         p_dot('"2026년 12월 7일 03:43에 받은 일정입니다"처럼 받은 시각을 쓴다. 실시간 값이 아니기 때문이다.'),
         p_dot('API가 큐넷과 다를 수 있는 날짜(실기 원서접수 기간, 최종 발표일)에는 "빈자리 추가접수까지 합친 기간일 수 있음", '
               '"종목에 따라 더 늦을 수 있음"을 붙였다.'),
-        p_dot('2027년은 "아직 없습니다 · 하루에 한 번 확인합니다 · 마지막 확인: 12월 7일 03:43"으로, 일정이 없는 것과 확인하지 '
-              '못한 것을 구별한다.'),
+        p_dot('화면 아래쪽(그림에서는 잘라 냄)의 2027년 칸은 "아직 없습니다 · 하루에 한 번 확인합니다 · 마지막 확인: 12월 7일 '
+              '03:43"으로, 일정이 없는 것과 확인하지 못한 것을 구별한다.'),
     ])
 
     # 기능 2. 비는 기간 RESTful API
@@ -1084,7 +1141,7 @@ def fill_features(tpl, media, tests):
         p_dot('끝나는 날이 시작하는 날보다 빠르면 `400`과 `INVALID_PERIOD`가 온다. 화면은 이 `message`를 입력칸 근처에 보여 준다.'),
     ])
     tpl.put(tpl.find('[실행 화면 캡처]', after=f2), media.figure(
-        [('screen-periods.png', 6.5)], '그림 5-2. 비는 기간 화면 — 달력으로 기간을 고르고, 넣은 기간을 고치거나 지운다') + [
+        [('screen-periods.png', 6.2)], '그림 5-2. 비는 기간 화면 — 달력으로 기간을 고르고, 넣은 기간을 고치거나 지운다') + [
         p_dot('시작하는 날과 끝나는 날을 차례로 누르면 그 사이를 칠하고 일수를 보여 준다. 넣어 둔 기간은 옅은 띠로 보이고, 지난 날은 '
               '누를 수 없다.'),
         p_dot('키보드와 화면 읽기 프로그램을 쓰는 사람을 위해 옆에 날짜 입력칸을 두었고, 달력과 입력칸은 서로 따라 바뀐다.'),
@@ -1358,8 +1415,8 @@ def fill_results(tpl, media, test_total):
                                        '확인해야 한다. 지금은 내 PC에서만 실행하고 공개 배포는 하지 않았다.',
                                 label='실제 활용 가능성:')])
     tpl.put(tpl.find('[최종 서비스 화면 캡처]'), media.figure(
-        [('screen-home-mobile.png', 2.7), ('screen-periods-mobile.png', 2.7)],
-        '그림 7-1. 휴대폰 화면 (폭 375px) — 왼쪽: 내 시험, 오른쪽: 비는 기간'))
+        [('screen-home-mobile.png', 2.45), ('screen-periods-mobile.png', 2.45)],
+        '그림 7-1. 휴대폰 화면 (폭 375px, 위쪽) — 왼쪽: 내 시험, 오른쪽: 비는 기간'))
 
     # 7.2 소감: 사용자가 고르고 쓴 글 (12.7). 마지막 항목은 사용자의 문장을 뜻은 두고 다듬은 것이다.
     reflections = {
