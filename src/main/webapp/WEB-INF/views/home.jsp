@@ -78,13 +78,14 @@
       </div>
 
       <%-- 아무것도 넣지 않은 처음 방문자에게만 보인다. app.js가 data-certs의 종목코드를 POST /api/goals로 담고,
-           data-name·data-start·data-end를 POST /api/periods로 넣은 뒤 이 화면을 다시 읽는다. --%>
+           data-name·data-start·data-end를 POST /api/periods로 넣은 뒤 이 화면을 다시 읽는다.
+           정보관리기술사(0601)와 변리사(9737)를 고른 까닭은 HomeServlet.samplePeriodEnd의 주석에 있다. --%>
       <c:if test="${home.goalCount() == 0 and home.periodCount() == 0}">
         <div class="ef-sample" data-sample data-goal-api="${ctx}/api/goals" data-period-api="${ctx}/api/periods"
-             data-certs="7910 1320" data-name="<c:out value='${sampleName}'/>" data-start="${sampleStart}" data-end="${sampleEnd}">
+             data-certs="0601 9737" data-name="<c:out value='${sampleName}'/>" data-start="${sampleStart}" data-end="${sampleEnd}">
           <div class="ef-sample-text">
             <strong>먼저 둘러보고 싶다면</strong>
-            <p>한식조리기능사와 정보처리기사를 담고, 오늘부터 3개월을 비는 기간으로 넣어 결과를 보여 드립니다.
+            <p>정보관리기술사와 변리사를 담고, 오늘부터 3개월을 비는 기간으로 넣어 결과를 보여 드립니다.
                둘러본 뒤 시험 찾기 화면과 비는 기간 화면에서 빼거나 지울 수 있습니다.</p>
             <p>넣을 기간: <c:out value="${sampleRange}"/></p>
           </div>
