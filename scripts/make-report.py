@@ -146,7 +146,7 @@ def p_body(text, keep_next=False):
 def p_dot(text, indent=0):
     """indent: 글머리 기호 아래에 둘 때 그 글자 위치(720)에 맞춘다."""
     ind = f'<w:ind w:left="{indent}"/>' if indent else ''
-    return para(run('· ') + rich(text), after=60, ind=ind)
+    return para(run('· ') + rich(text), after=50, ind=ind)
 
 
 def p_steps(items):
@@ -204,7 +204,7 @@ def run_title(text):
 
 def p_spacer():
     """표 바로 뒤에 표가 오면 워드가 두 표를 하나로 붙인다. 그 사이에 넣는 작은 빈 문단."""
-    return para('', after=0, line=200)
+    return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="exact"/></w:pPr></w:p>'
 
 
 def p_subhead(text):
@@ -332,6 +332,9 @@ def fill_table(tbl, rows, widths=None, size=20):
     while len(old_rows) < len(rows):
         old_rows.append(strip_para_ids(old_rows[-1]))
     new_rows = []
+    # 양식 글자를 그대로 두는 칸의 문단 아래 여백(6pt)을 없앤다. 지난 과제 보고서와 같고, 내용 칸과 줄 높이가 맞는다.
+    old_rows = [row.replace('<w:spacing w:line="240" w:lineRule="auto"/>',
+                            '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>') for row in old_rows]
     for r, (values, row) in enumerate(zip(rows, old_rows)):
         row = row_properties(row, header=r == 0)
         if values is None:  # 제목 줄처럼 줄 전체를 그대로 둘 때
@@ -758,6 +761,13 @@ class Template:
         return re.sub(r'(<w:t xml:space="preserve">)[^<]*(</w:t>)', lambda m: m.group(1) + esc(text) + m.group(2),
                       xml, count=1)
 
+    def drop_blanks_before_chapters(self):
+        """장 제목(Heading1) 바로 앞의 빈 문단을 뺀다. 제목에 이미 위 여백(24pt)이 있다. 지난 과제 보고서와 같다."""
+        for i in range(len(self.els) - 1):
+            blank = self.els[i].startswith('<w:p') and not self.texts[i] and '<w:drawing' not in self.els[i]
+            if blank and '<w:pStyle w:val="Heading1"/>' in self.els[i + 1]:
+                self.drop(i)
+
     def build(self):
         return ''.join(''.join(self.changes[i]) if i in self.changes else e for i, e in enumerate(self.els))
 
@@ -771,6 +781,7 @@ def fill(tpl, media):
     sample_count = len(list(SAMPLES.glob('*.json')))
     t_info, t_features, t_env, t_structure, t_api, t_db, t_ai = tpl.tables()
     student = student_info()
+    tpl.drop_blanks_before_chapters()
 
     # 기본 정보
     tpl.put(t_info, [fill_table(tpl.els[t_info], [
@@ -798,9 +809,7 @@ def fill(tpl, media):
                '"일부 겹침"과 원서접수가 시작되기까지 남은 날을 알려 준다.'),
     ])
 
-    # 1.2 주요 기능. 한워드에서 1쪽 끝에 제목과 표의 첫 줄만 남아 새 쪽에서 시작한다 (7-4, 12.7). Word는 원래 2쪽에서 시작한다.
-    i_12 = tpl.find('1.2 서비스 주요 기능')
-    tpl.put(i_12, [page_break_before(tpl.els[i_12])])
+    # 1.2 주요 기능
     tpl.put(t_features, [fill_table(tpl.els[t_features], [
         None,
         [None, '내 시험 (겹치는 시험)',
@@ -822,22 +831,28 @@ def fill(tpl, media):
 
     # 1.3 주요 화면
     tpl.drop(tpl.find('-- 서비스를 명확히', prefix=True))
-    tpl.put(tpl.find('[서비스 메인 화면 캡처]'), media.figure(
-        [('screen-first-visit.png', 6.5)], '그림 1-1. 처음 방문한 사람이 보는 첫 화면 — 쓰는 순서 세 단계와 [예시로 둘러보기]') + [
-        p_dot('담은 자격증과 비는 기간이 없을 때는 쓰는 순서(① 자격증 담기 ② 비는 기간 넣기 ③ 여기서 확인)를 보여 준다.'),
+    # 설명을 그림 앞에 둔다 (12.19). 그림을 먼저 두면 남은 자리에 들어가지 못해 앞 쪽 아래가 반쯤 빈다.
+    tpl.put(tpl.find('[서비스 메인 화면 캡처]'), [
+        p_dot('담은 자격증과 비는 기간이 없을 때는 쓰는 순서(① 자격증 담기 ② 비는 기간 넣기 ③ 여기서 확인)를 보여 준다 (그림 1-1).'),
         p_dot('[예시로 둘러보기]를 누르면 예시 자격증 두 개(한식조리기능사, 정보처리기사)와 오늘부터 3개월인 예시 기간이 '
               '담겨, 넣는 과정 없이 결과 화면을 바로 볼 수 있다.'),
         p_dot('로그인 없이 쓰는 서비스라 방문자는 쿠키(`ef_id`)에 담긴 무작위 ID로 구분한다.'),
-    ])
-    tpl.put(tpl.find('[주요 기능 화면 캡처]'), media.figure(
-        [('screen-home.png', 6.5)], '그림 1-2. 첫 화면 "내 시험" — 비는 기간과 겹치는 시험을 원서접수가 급한 순서로 보여 준다') + [
-        p_dot('위쪽 요약 "자격증 4개 · 비는 기간 2개 · 12월 7일 (월) 기준"처럼, 결과는 한국 시간의 오늘을 기준으로 계산한다.'),
+    ] + media.figure(
+        [('screen-first-visit.png', 6.5)], '그림 1-1. 처음 방문한 사람이 보는 첫 화면 — 쓰는 순서 세 단계와 [예시로 둘러보기]'))
+    tpl.put(tpl.find('[주요 기능 화면 캡처]'), [
+        p_dot('그림 1-2 위쪽의 요약 "자격증 4개 · 비는 기간 2개 · 12월 7일 (월) 기준"처럼, 결과는 한국 시간의 오늘을 기준으로 계산한다.'),
         p_dot('제과기능사, 지게차운전기능사, 한식조리기능사의 2026년 41회 필기(12.21–12.23)가 겨울방학 안에 모두 들어 '
               '"내내 비어 있음 · 3일"로 나온다. 원서접수(12.15–12.16)는 아직 시작 전이라 "접수 예정 · 8일 뒤 시작"이다.'),
         p_dot('2027년 일정이 아직 공고되지 않은 자격증은 "2027년 일정이 아직 없습니다"로 알려, 겹치는 시험이 없는 것과 '
               '일정이 아직 없는 것을 구별한다.'),
+    ] + media.figure(
+        [('screen-home.png', 6.5)], '그림 1-2. 첫 화면 "내 시험" — 비는 기간과 겹치는 시험을 원서접수가 급한 순서로 보여 준다') + [
         p_body('비는 기간, 시험 찾기, 자격증 일정표 화면은 5장의 기능 설명에, 휴대폰 화면은 7.1에 넣었다.'),
     ])
+
+    # 2장은 새 쪽에서 시작한다. 한워드에서 앞 쪽 끝에 장 제목과 2.1 표의 제목 줄만 남았다 (12.19). Word는 원래 새 쪽이다.
+    i_2 = tpl.find('2. 시스템 설계')
+    tpl.put(i_2, [page_break_before(tpl.els[i_2])])
 
     # 2.1 개발 환경
     tpl.drop(tpl.find('-- 아래 사용 기술', prefix=True))
@@ -901,8 +916,9 @@ def fill(tpl, media):
          '`MissingConfigException`.'],
     ], widths=[2600, 8200])])
     tpl.put(tpl.find('[프로젝트 디렉터리 구조 캡처]'), media.figure(
-        [('eclipse-project.png', 3.2)],
-        '그림 2-2. Eclipse의 Project Explorer — 제출하는 압축파일을 새 워크스페이스로 가져온 모습') + [
+        # eclipse-project.png 한 장을 src 폴더 앞에서 둘로 나눈 것 (12.19). 한 장으로 넣으면 쪽의 절반을 넘는다.
+        [('eclipse-project-1.png', 3.2), ('eclipse-project-2.png', 3.2)],
+        '그림 2-2. Eclipse의 Project Explorer — 제출하는 압축파일을 새 워크스페이스로 가져온 모습 (왼쪽 아래에서 오른쪽 위로 이어짐)') + [
         p_body('테스트(`src/test/java`)도 같은 7개 패키지로 나누었고, 실제로 받은 API 응답 파일을 `src/test/resources/samples/`에 두어 '
                '테스트 입력으로 쓴다.'),
     ])
@@ -1025,8 +1041,8 @@ def fill(tpl, media):
         ['`schedule_watch`', '`qualgb_cd` + `impl_year` PK, `total_count`, `checked_at`, `last_attempt_at`, `last_error`',
          '하루 1번 새 일정 확인에서 본 자격구분·연도별 전체 건수'],
     ], widths=[1900, 5000, 3900])])
-    tpl.put(tpl.find('[ERD 또는 테이블 구조 이미지 첨부]'), media.figure(
-        [('diagram-erd.png', 7.5)], '그림 4-1. ERD — sql/exam_finder.sql의 CREATE TABLE을 보고 그렸다') + [
+    # 설명을 그림 앞에 둔다 (12.19). 4.1 표 아래 남은 자리를 글이 채운다.
+    tpl.put(tpl.find('[ERD 또는 테이블 구조 이미지 첨부]'), [
         p_dot('`exam_fetch`를 따로 둔 이유: 일정이 0행일 때 "아직 받지 않음"과 "받았지만 공고 전"을 구별하고, 24시간 안에 받은 '
               '것은 다시 부르지 않기 위해서다 (`FetchPolicy`).'),
         p_dot('`row_no`는 API가 준 순서다. 같은 회차가 두 행으로 오므로 회차(`impl_seq`)만으로는 기본 키가 되지 않는다.'),
@@ -1035,7 +1051,8 @@ def fill(tpl, media):
         p_dot('`goal`과 `free_period`는 같은 방문자의 쿠키 ID(`owner_id`)로 묶이지만, 방문자 테이블이 없어 외래 키로 잇지 않았다.'),
         p_dot(f'제출하는 SQL 파일 하나를 실행하면 데이터베이스, 테이블 6개, 자격증 613개, 받아 둔 일정(자격증·연도 {fetch_pairs:,}개, '
               f'{schedule_rows:,}행)까지 만들어진다. 그래서 인증키가 없어도 주요 화면이 보인다.'),
-    ])
+    ] + media.figure(
+        [('diagram-erd.png', 7.5)], '그림 4-1. ERD — sql/exam_finder.sql의 CREATE TABLE을 보고 그렸다'))
 
     fill_features(tpl, media, tests)
     fill_ai(tpl, tests, test_total, tests_ran_on, sample_count)
@@ -1140,13 +1157,14 @@ def fill_features(tpl, media, tests):
         p_dot('추가는 `201`과 새 주소(`Location`), 지우기는 본문 없는 `204`로 답한다. 지운 뒤 같은 주소는 `404`다.'),
         p_dot('끝나는 날이 시작하는 날보다 빠르면 `400`과 `INVALID_PERIOD`가 온다. 화면은 이 `message`를 입력칸 근처에 보여 준다.'),
     ])
-    tpl.put(tpl.find('[실행 화면 캡처]', after=f2), media.figure(
-        [('screen-periods.png', 6.2)], '그림 5-2. 비는 기간 화면 — 달력으로 기간을 고르고, 넣은 기간을 고치거나 지운다') + [
+    # 설명을 그림 앞에 둔다 (12.19). 코드 5-6 아래 남은 자리에 그림이 들어가지 않는다.
+    tpl.put(tpl.find('[실행 화면 캡처]', after=f2), [
         p_dot('시작하는 날과 끝나는 날을 차례로 누르면 그 사이를 칠하고 일수를 보여 준다. 넣어 둔 기간은 옅은 띠로 보이고, 지난 날은 '
-              '누를 수 없다.'),
+              '누를 수 없다 (그림 5-2).'),
         p_dot('키보드와 화면 읽기 프로그램을 쓰는 사람을 위해 옆에 날짜 입력칸을 두었고, 달력과 입력칸은 서로 따라 바뀐다.'),
         p_dot('넣은 기간 목록의 [고치기]는 `PUT`, [지우기]는 `DELETE`를 부른다.'),
-    ])
+    ] + media.figure(
+        [('screen-periods.png', 6.2)], '그림 5-2. 비는 기간 화면 — 달력으로 기간을 고르고, 넣은 기간을 고치거나 지운다'))
 
     # 기능 3. 겹치는 시험 찾기
     tpl.put(f3, [tpl.heading(f3, '기능 3. 겹치는 시험 찾기 (내 시험)')])
@@ -1169,6 +1187,9 @@ def fill_features(tpl, media, tests):
 
     matches = json.loads((REPORT_DIR / 'rest-matches.json').read_text(encoding='utf-8'))
     first_match = json.dumps({'today': matches['today'], 'items': matches['items'][:1]}, ensure_ascii=False, indent=2)
+    # 안에 다른 괄호가 없는 짧은 괄호는 한 줄로 모은다. 값은 그대로다.
+    first_match = re.sub(r'[\[{]\n[^\[\]{}]{1,80}?\n *[\]}]',
+                         lambda m: re.sub(r'\s*\n\s*', ' ', m.group()), first_match)
     match_lines = first_match.split('\n')
     close_item = max(i for i, line in enumerate(match_lines) if line == '    }')
     match_block = ([[('GET ', KEYWORD), ('/exam-finder/api/matches', PLAIN)], []]
@@ -1364,7 +1385,7 @@ def fill_ai(tpl, tests, test_total, tests_ran_on, sample_count):
             ['`!"00".equals(resultCode)`', '정상 응답의 모양이어도 `resultCode`가 `00`이 아니면 실패로 본다.'],
             ['`itemNodes(bodyNode.path("items"))`', '배열, 객체 하나, 빈 문자열을 모두 목록으로 바꾼다. 실제 응답은 배열이지만 모양이 '
                                                     '바뀌어도 읽게 했다 (아직 본 적 없는 경우를 가정한 것).'],
-        ], [3800, 7000]),
+        ], [4100, 6700]),
         p_spacer(),
         p_subhead('③ 정상적으로 동작하는지 확인한 방법'),
         p_title('표 6-3. 확인한 방법과 결과'),
@@ -1440,6 +1461,20 @@ def fill_results(tpl, media, test_total):
 
 # ── 문서 만들기 ───────────────────────────────────────────
 
+def use_hangul_font(styles):
+    """
+    양식의 글꼴 지정을 지난 과제 보고서와 똑같이 고친다.
+
+    양식은 한글 글꼴(eastAsia)까지 Calibri로 적혀 있는데 Calibri에는 한글이 없다. 그대로 두면 Word가 바탕체로
+    바꿔 보여 주고, 한글과 영문 사이도 저절로 벌린다. 한워드는 고딕으로 바꿔 보여 줘서 한워드에서는 드러나지 않는다.
+    """
+    fixed, fonts = re.subn(r'w:eastAsia="Calibri"', 'w:eastAsia="맑은 고딕"', styles)
+    fixed, spacing = re.subn(r'(<w:pPrDefault>\s*<w:pPr>)', r'\1<w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/>', fixed)
+    if not fonts or spacing != 1:
+        raise SystemExit('양식의 styles.xml에서 고칠 글꼴이나 문단 기본값을 찾지 못함')
+    return fixed
+
+
 LEFTOVERS = ['(여기에 작성)', '캡처]', '첨부]', '삽입]', '[기능명]', '[주요 코드 및 설명 작성]', '※ 추가 기능',
              '-- 서비스를 명확히', '-- 아래 사용 기술', '본인이 구현한 핵심 기능을', '그림으로 작성한다', '역할을 설명한다.']
 
@@ -1464,9 +1499,11 @@ def main():
     types = entries['[Content_Types].xml'].decode('utf-8')
     if 'Extension="png"' not in types:
         types = types.replace('<Default ', '<Default Extension="png" ContentType="image/png"/><Default ', 1)
+    styles = use_hangul_font(entries['word/styles.xml'].decode('utf-8'))
 
     # 검사: XML이 깨지지 않았는지, 양식의 안내 문구가 남지 않았는지
-    for name, xml in (('document.xml', document), ('document.xml.rels', rels), ('[Content_Types].xml', types)):
+    for name, xml in (('document.xml', document), ('document.xml.rels', rels), ('[Content_Types].xml', types),
+                      ('styles.xml', styles)):
         try:
             ET.fromstring(xml)
         except ET.ParseError as e:
@@ -1480,6 +1517,7 @@ def main():
 
     entries['word/document.xml'] = document.encode('utf-8')
     entries['word/_rels/document.xml.rels'] = rels.encode('utf-8')
+    entries['word/styles.xml'] = styles.encode('utf-8')
     entries['[Content_Types].xml'] = types.encode('utf-8')
     for path, data, _ in media.files:
         entries[path] = data
